@@ -1,13 +1,19 @@
 "use strict";
 // Un monde de couleurs et un dessin par domaine. c fond, t texte, l clair, d foncé, a accent.
 window.MONDES = {
- his:{c:"#c93c14",t:"#ffffff",l:"#ffe1c8",d:"#4a1206",a:"#ffc42e"}, mon:{c:"#1766d6",t:"#ffffff",l:"#cfe6ff",d:"#062456",a:"#ffc42e"},
- sci:{c:"#3a35b8",t:"#ffffff",l:"#dcdaff",d:"#130f52",a:"#ff7a59"}, cer:{c:"#ff9dbb",t:"#4d0b29",l:"#ffe3ec",d:"#5e0f33",a:"#ff4b33"},
- mat:{c:"#bce04a",t:"#1f3308",l:"#eff9d0",d:"#23390a",a:"#ff4b33"}, esp:{c:"#12b8a8",t:"#032b28",l:"#cffaf3",d:"#03312e",a:"#ffc42e"},
- eco:{c:"#187d43",t:"#ffffff",l:"#d2f3d9",d:"#062e17",a:"#ffc42e"}, phi:{c:"#7447dc",t:"#ffffff",l:"#e8deff",d:"#230b57",a:"#ffc42e"},
- soc:{c:"#ff8a2b",t:"#401a00",l:"#ffe6cc",d:"#4a1e00",a:"#ffffff"}, art:{c:"#cf2673",t:"#ffffff",l:"#ffd9e8",d:"#470626",a:"#ffc42e"},
- cin:{c:"#8e1230",t:"#ffffff",l:"#fbdcc6",d:"#2e0410",a:"#ff6a4d"}, lan:{c:"#62c8f7",t:"#062a40",l:"#e1f6ff",d:"#06314a",a:"#ff4b33"},
- jaune:{c:"#ffc42e",t:"#2b1045",l:"#fff0c4",d:"#9a5b00",a:"#ff4b33"}, nuit:{c:"#2b1045",t:"#ffffff",l:"#efe6f8",d:"#14052a",a:"#ffc42e"}};
+ his:{c:"#b93a18",t:"#ffffff",l:"#ffe1c8",d:"#4a1206",a:"#ffc42e"},
+ mon:{c:"#1557b8",t:"#ffffff",l:"#cfe6ff",d:"#05204d",a:"#ffc42e"},
+ sci:{c:"#332e9e",t:"#ffffff",l:"#dcdaff",d:"#110d47",a:"#ff7a59"},
+ cer:{c:"#b83a68",t:"#ffffff",l:"#ffd9e6",d:"#480a26",a:"#ffc42e"},
+ mat:{c:"#55760f",t:"#ffffff",l:"#edf7cf",d:"#1d2f07",a:"#ffc42e"},
+ esp:{c:"#0c7a71",t:"#ffffff",l:"#cffaf3",d:"#032f2b",a:"#ffc42e"},
+ eco:{c:"#1a7040",t:"#ffffff",l:"#d2f3d9",d:"#062b16",a:"#ffc42e"},
+ phi:{c:"#6238c4",t:"#ffffff",l:"#e8deff",d:"#200950",a:"#ffc42e"},
+ soc:{c:"#b8520a",t:"#ffffff",l:"#ffe6cc",d:"#451c00",a:"#ffd166"},
+ art:{c:"#b81f63",t:"#ffffff",l:"#ffd9e8",d:"#430625",a:"#ffc42e"},
+ cin:{c:"#7d0f2a",t:"#ffffff",l:"#fbdcc6",d:"#2b040f",a:"#ff6a4d"},
+ lan:{c:"#14709f",t:"#ffffff",l:"#dcf3ff",d:"#052c43",a:"#ffc42e"},
+ nuit:{c:"#2b1150",t:"#ffffff",l:"#efe9f6",d:"#170730",a:"#ffc42e"}};
 {
 const v = k => `var(--${k})`, r = (x, y, w, h, k, rx = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${v(k)}"/>`, o = (x, y, n, k) => `<circle cx="${x}" cy="${y}" r="${n}" fill="${v(k)}"/>`, p = (d, k) => `<path d="${d}" fill="${v(k)}"/>`, li = (d, k, w) => `<path d="${d}" fill="none" stroke="${v(k)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const pile = (x, n, k1, k2) => [...Array(n)].map((_, i) => { const y = 172 - i*17; return `<path d="M${x} ${y}v11a27 9 0 0 0 54 0v-11z" fill="${v(k2)}"/><ellipse cx="${x+27}" cy="${y}" rx="27" ry="9" fill="${v(k1)}"/>`; }).join("");
@@ -20,7 +26,7 @@ const D = {
  mat: p("M16 104A88 88 0 0 1 104 16v88z","l") + r(112,16,72,72,"d",4) + p("M148 26l27 52h-54z","a") + p("M16 184l76-72v72z","d") + o(148,144,40,"l") + o(148,144,20,"a") + [0,1,2].map(i => o(28+i*17,130,5,"l")).join(""),
  esp: li("M132 136l46 48","d",24) + o(88,88,70,"d") + o(88,88,54,"l") + p("M36 88c24-38 80-38 104 0-24 38-80 38-104 0z","a") + o(88,88,23,"d") + o(96,79,7,"l"),
  eco: pile(12,3,"a","l") + pile(73,6,"l","a") + pile(134,9,"a","l"),
- phi: r(0,0,200,200,"d",0) + p("M46 200v-86a56 56 0 0 1 112 0v86z","l") + p("M66 200v-84a36 36 0 0 1 72 0v84z","a") + o(102,138,12,"d") + p("M86 200v-28a16 16 0 0 1 32 0v28z","d") + p("M86 200 40 220h34l20-20z","d"),
+ phi: p("M46 200v-86a56 56 0 0 1 112 0v86z","l") + p("M66 200v-84a36 36 0 0 1 72 0v84z","a") + o(102,138,12,"d") + p("M86 200v-28a16 16 0 0 1 32 0v28z","d") + p("M86 200 40 220h34l20-20z","d"),
  soc: sieges + r(78,142,44,34,"d",7) + r(70,170,60,16,"d",4) + o(100,130,11,"l"),
  art: r(26,22,150,156,"a",6) + r(42,38,118,124,"l",2) + o(122,74,18,"a") + p("M42 162v-40l34-40 34 44 18-20 32 36v20z","d") + p("M42 162v-20c30-14 60 10 118-8v28z","c"),
  cin: p("M112 84 206 34v136l-94-46z","l") + o(52,54,33,"a") + o(110,58,24,"a") + o(52,54,11,"d") + o(110,58,8,"d") + r(18,86,102,68,"d",13) + r(112,100,20,40,"d",5) + li("M50 160l-18 40M90 160l18 40","d",11) + r(32,102,36,12,"a",6),

@@ -1,6 +1,7 @@
 "use strict";
 {
 const T = window.THEMES, L = window.LIENS, PAR = Object.fromEntries(T.map(t => [t.id, t]));
+const FI = (g => [...Array(Math.max(...g.map(l => l.length)))].flatMap((_, i) => g.map(l => l[i]).filter(Boolean)))(Object.keys(GROUPES).map(k => window.FIGURES.filter(f => f.g === k))), FIG = Object.fromEntries(FI.map(f => [f.id, f])), ME = window.METHODES, MET = Object.fromEntries(ME.map(x => [x.id, x]));
 const DOM = [["his","Histoire"],["mon","Monde"],["sci","Sciences"],["cer","Cerveau"],["mat","Maths"],["esp","Critique"],["eco","Argent"],["phi","Philo"],["soc","Société"],["art","Arts"],["cin","Cinéma"],["lan","Langue"]];
 const DN = Object.fromEntries(DOM);
 const FORM = {video:"Tu regardes",lecture:"Tu lis",podcast:"Tu écoutes",film:"Tu regardes un film",notion:"Tu apprends une notion",debat:"Tu débats",expression:"Tu t'exprimes",vocabulaire:"Tu enrichis tes mots",jeu:"Tu joues"};
@@ -33,7 +34,7 @@ const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n] || I.article
 
 /* ---------- État et sauvegarde ---------- */
 const CLE = "roue-du-savoir";
-const neuf = () => ({v:1,maj:0,raz:0,budget:20,cur:null,th:{},cartes:{},min:{},joker:"",tests:[],te:null,mois:{},fav:{},oeu:{},passe:""});
+const neuf = () => ({v:1,maj:0,raz:0,budget:20,cur:null,th:{},cartes:{},min:{},joker:"",tests:[],te:null,mois:{},fav:{},oeu:{},passe:"",rais:[],rz:null,defi:{}});
 let S = neuf();
 try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.v) S = {...neuf(), ...x}; } catch {}
 const local = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch {} };
@@ -45,26 +46,28 @@ function fusion(a, b) {
   const cle = (k, f) => { o[k] = {...y[k]}; for (const i in x[k]) if (!(i in o[k]) || f(x[k][i]) >= f(o[k][i])) o[k][i] = x[k][i]; };
   cle("th", v => v.u||0); cle("cartes", v => v.t||0); cle("fav", v => v.u||0); cle("oeu", v => v.u||0); cle("min", v => v); cle("mois", v => v[0]);
   const vus = {}; for (const t of [...(y.tests||[]), ...(x.tests||[])]) vus[t.t] = t; o.tests = Object.values(vus).sort((p, q) => p.t - q.t);
+  const vr = {}; for (const t of [...(y.rais||[]), ...(x.rais||[])]) vr[t.t] = t; o.rais = Object.values(vr).sort((p, q) => p.t - q.t);
   return o;
 }
 function branche() {
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   navigator.storage?.persist?.().catch(() => {}); // demande au navigateur de ne pas effacer les progrès
 }
-const installee = navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
 const iphone = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-const saisie = () => tourne || rv || S.te && route() === "test" || /TEXTAREA|INPUT/.test(document.activeElement?.tagName || "");
+const saisie = () => tourne || rv || S.te && route() === "test" || S.rz && route() === "raison" || dm || /TEXTAREA|INPUT/.test(document.activeElement?.tagName || "");
 const th = id => S.th[id] ||= {e:0, u:Date.now()};
 const touche = id => { th(id).u = Date.now(); garde(); };
 
 /* ---------- Cartes de révision ---------- */
 function carte(k) {
-  const [id, r] = k.split(":"), t = PAR[id], n = +r.slice(1); if (!t) return null;
+  const [id, r] = k.split(":"), t = PAR[id], n = +r.slice(1);
+  if (id.startsWith("f-")) { const f = FIG[id.slice(2)]; return f ? {k, t:{d:GROUPES[f.g][1], t:f.n}, g:"o", q:f.q[0], r:f.q[1]} : null; }
+  if (!t) return null;
   if (r[0] === "q") { const q = t.q[n]; return q && {k, t, g:"q", q:q[0], r:q[1], c:[q[1],q[2],q[3]], x:q[4]}; }
   if (r[0] === "o") { const o = t.o[n]; return o && {k, t, g:"o", q:o[0], r:o[1]}; }
   const v = t.v[n]; return v && {k, t, g:"v", q:v[1], r:v[0]};
 }
-const TOTAL = T.reduce((a, t) => a + t.q.length + t.o.length + t.v.length, 0);
+const TOTAL = T.reduce((a, t) => a + t.q.length + t.o.length + t.v.length, FI.length);
 const cles = t => [...t.q.map((_, i) => t.id+":q"+i), ...t.o.map((_, i) => t.id+":o"+i), ...t.v.map((_, i) => t.id+":v"+i)];
 function note(k, ok, sur) {
   const j = jour(), c = S.cartes[k];
@@ -108,7 +111,7 @@ let actif = Date.now();
 const ajoute = n => { const j = jour(); S.min[j] = Math.round(((S.min[j]||0) + n)*100)/100; };
 setInterval(() => { // compte seulement quand tu es vraiment en séance
   const r = route(), chrono = S.cur && S.th[S.cur]?.ch;
-  if (!document.hidden && !chrono && Date.now()-actif < 9e4 && (r.startsWith("t-") || rv || r === "test")) { ajoute(.25); local(); }
+  if (!document.hidden && !chrono && Date.now()-actif < 9e4 && (r.startsWith("t-") || rv || r === "test" || r === "raison")) { ajoute(.25); local(); }
   const c = $("#chrono"); if (c && chrono) c.textContent = duree(Date.now()-S.th[S.cur].ch);
 }, 15000);
 setInterval(() => { const c = $("#chrono"); if (c && c.dataset.t) c.textContent = duree(Date.now() - c.dataset.t); }, 1000);
@@ -127,7 +130,7 @@ let tourne = false, montre = false;
 const MOSA = melange(DOM.map(d => d[0])).slice(0, 9);
 const tuile = t => `<span class="tuile" style="${monde(t.d)}">${dessin(t.d)}<strong>${esc(t.t)}</strong></span>`;
 const mosaique = () => `<div class="mosa">${MOSA.map(d => `<span style="${monde(d)}">${dessin(d)}</span>`).join("")}</div>`;
-const machine = n => `<div class="mach"><div class="caisse"><div class="vitre"><div class="bande">${mosaique()}</div></div><div class="pied" id="pied"><span>${n}</span><i aria-hidden="true"><b></b><b></b><b></b></i></div></div><button class="lev" id="lev" aria-label="Tirer le levier"><i></i><b></b></button></div>`;
+const machine = n => `<div class="mach"><div class="caisse"><div class="vitre"><div class="bande">${mosaique()}</div></div><div class="pied" id="pied"><span>${n}</span></div></div><button class="lev" id="lev" aria-label="Tirer le levier"><i></i><b></b></button></div>`;
 const restants = () => { const r = T.filter(t => !S.th[t.id]?.fin); return r.length ? r : T; };
 function tirage() { // les domaines les moins explorés sortent un peu plus souvent
   const e = mesures().dom, r = restants().filter(t => t.id !== S.passe.split("|")[1] || restants().length === 1), p = r.map(t => 1/(1+(e[t.d]||0))); let x = Math.random()*p.reduce((a, b) => a+b, 0);
@@ -159,18 +162,19 @@ function choisis(id) { S.cur = id; const h = th(id); if (h.fin) { h.e = 0; h.av 
 function vJour() {
   const j = jour(), mi = S.min[j]||0, l = semaine(), sem = [...Array(7)].map((_, i) => plus(i, l)), nd = dues().length, t = S.cur && PAR[S.cur], jok = S.joker !== l, ns = sem.filter(d => (S.min[d]||0) >= 5).length;
   const bande = `<div class="rang entre"><div class="sem" role="img" aria-label="${pl(ns,"jour")} d'étude cette semaine">${sem.map((d, i) => `<i class="${(S.min[d]||0) >= 5 ? "f" : d === j ? "j" : ""}">${JOURS[i]}</i>`).join("")}</div><span class="gras">${nb(mi)} / ${S.budget} min</span></div>`;
-  const inst = iphone && !installee ? `<section class="bloc"><h3>Installe l'appli d'abord</h3><p>Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Ouvre-la ensuite depuis son icône : tes progrès y seront gardés à part de Safari.</p></section>` : "";
   const vieux = mesures().themes >= 3 && (!S.sauv || ecart(S.sauv, j) >= 14) ? `<section class="bloc"><p>Pense à sauvegarder tes progrès : ils n'existent que dans ce téléphone.</p><button class="btn s" data-a="exporte">Sauvegarder</button></section>` : "";
   const debut = !S.tests.length ? `<section class="bloc"><h3>Mesure ton point de départ</h3><p>24 questions, environ 6 minutes. Sans ce test, tu ne pourras pas voir ta progression.</p><a class="btn p" href="#test">Faire le test</a></section>` : S.tests.length && ecart(jour(new Date(S.tests.at(-1).t)), j) >= 30 ? `<section class="bloc"><h3>Ton test du mois est prêt</h3><p>24 nouvelles questions pour comparer avec la dernière fois.</p><a class="btn p" href="#test">Faire le test</a></section>` : "";
   const rev = nd ? `<a class="res" href="#revisions">${ic("rev")}<span><span class="gras">${pl(nd,"carte")} à revoir</span><small>Commence par là : ${Math.max(1, Math.round(Math.min(nd,20)*.25))} min</small></span>${ic("va")}</a>` : "";
   if (t) {
     const h = th(t.id), long = t.min > S.budget + 10;
-    return `<header>${bande}</header><section class="theme" id="tire"><div class="affiche">${dessin(t.d)}</div><div class="rang entre"><span class="puce">${DN[t.d]}</span>${etoile(t.id, t.t)}</div><h1>${esc(t.t)}</h1><p class="acc">${esc(t.acc)}</p><p class="gras">${FORM[t.f]}, environ ${t.min} min.${long ? ` C'est plus que tes ${S.budget} min : étale-le sur plusieurs jours, ta place est gardée.` : ""}</p><a class="btn p l" href="#t-${t.id}">${h.e ? "Continuer" : "Commencer"}</a>${S.passe.split("|")[0] !== j ? `<button class="lien" data-a="passe">Remettre ce thème dans la machine (1 fois par jour)</button>` : ""}</section>` + rev + inst + debut + vieux;
+    return `<header>${bande}</header><section class="theme" id="tire"><div class="affiche">${dessin(t.d)}</div><div class="rang entre"><span class="puce">${DN[t.d]}</span>${etoile(t.id, t.t)}</div><h1>${esc(t.t)}</h1><p class="acc">${esc(t.acc)}</p><p class="gras">${FORM[t.f]}, environ ${t.min} min.${long ? ` C'est plus que tes ${S.budget} min : étale-le sur plusieurs jours, ta place est gardée.` : ""}</p><a class="btn p l" href="#t-${t.id}">${h.e ? "Continuer" : "Commencer"}</a>${S.passe.split("|")[0] !== j ? `<button class="lien" data-a="passe">Remettre ce thème dans la machine (1 fois par jour)</button>` : ""}</section>` + rev + debut + vieux;
   }
   const fait = T.filter(x => S.th[x.id]?.fin === j);
   const nr = T.filter(x => !S.th[x.id]?.fin).length;
-  return `<header>${bande}<h1>${fait.length ? "Encore un ?" : "Tire ton thème du jour"}</h1></header>${fait.length ? `<p><span class="gras">Séance terminée : ${esc(fait.map(x => x.t).join(", "))}.</span> Tu peux t'arrêter là, ou refaire un tirage.</p>` : ""}${machine(nr ? `${pl(nr, "thème")} à découvrir` : "Deuxième tour")}<section><button class="btn tir l" data-a="lance">Tirer la roulette</button><button class="lien" data-a="joker" ${jok ? "" : "disabled"}>${jok ? "Choisir moi-même avec mon joker" : "Joker utilisé, le prochain arrive lundi"}</button></section>` + rev + inst + debut + vieux;
+  return `<header>${bande}<h1>${fait.length ? "Encore un ?" : "Tire ton thème du jour"}</h1></header>${fait.length ? `<p><span class="gras">Séance terminée : ${esc(fait.map(x => x.t).join(", "))}.</span> Tu peux t'arrêter là, ou refaire un tirage.</p>` : ""}${machine(nr ? `${pl(nr, "thème")} à découvrir` : "Deuxième tour")}<section><button class="btn tir l" data-a="lance">Tirer un thème</button><button class="lien" data-a="joker" ${jok ? "" : "disabled"}>${jok ? "Choisir moi-même avec mon joker" : "Joker utilisé, le prochain arrive lundi"}</button></section>` + rev + figJour() + debut + vieux;
 }
+
+const figJour = () => { const f = FI[(Math.floor(Date.now()/864e5)*7) % FI.length]; return `<a class="jourfig" style="${monde(GROUPES[f.g][1])}" href="#f-${f.id}"><span class="mono" aria-hidden="true">${ini(f)}</span><span><small>Figure du jour</small><strong>${esc(f.n)}</strong><span class="une">À lui prendre : ${esc(f.a[0].toLowerCase() + f.a.slice(1))}</span></span></a>`; };
 
 /* ---------- Séance ---------- */
 const PAS = ["Avant","Mission","De mémoire","Quiz","Prends la parole"];
@@ -178,7 +182,7 @@ let q = null; // quiz en cours : {id, i, ordre, choix, vu}
 function vTheme(id) {
   const t = PAR[id]; if (!t) return `<p>Ce thème n'existe pas.</p>`;
   const h = S.th[id] || {e:0}, cur = S.cur === id, e = cur ? h.e : -1;
-  const tete = `<header><div class="rang entre"><a class="lien" href="${cur ? "#aujourdhui" : "#themes"}">Retour</a>${etoile(id, t.t)}</div><p class="gras">${DN[t.d]}</p><h1>${esc(t.t)}</h1>${cur && e < 5 ? `<div class="pas" role="img" aria-label="Étape ${e+1} sur 5">${PAS.map((_, i) => `<i class="${i < e ? "f" : i === e ? "c" : ""}"></i>`).join("")}</div><p class="pt gras">${e+1}. ${PAS[e]}</p>` : ""}${e > 0 ? "" : dessin(t.d)}</header>`;
+  const tete = `<header><div class="rang entre"><a class="lien" href="${cur ? "#aujourdhui" : "#themes"}">Retour</a>${etoile(id, t.t)}</div><p class="gras">${DN[t.d]}</p><h1>${esc(t.t)}</h1>${cur && e < 5 ? `<div class="pas" role="img" aria-label="Étape ${e+1} sur 5">${PAS.map((_, i) => `<i class="${i < e ? "f" : i === e ? "c" : ""}"></i>`).join("")}</div><p class="pt gras">${e+1}. ${PAS[e]}</p>` : ""}${e >= 0 ? "" : dessin(t.d)}</header>`;
   if (!cur) { // fiche libre
     if (!h.fin) return tete + `<p>${esc(t.acc)}</p><p class="bloc ciel">Ce thème est encore dans la machine. Attends qu'il sorte, ou prends-le avec ton joker de la semaine.</p><button class="btn p" data-a="prend" data-k="${id}" ${S.joker === semaine() ? "disabled" : ""}>${S.joker === semaine() ? "Joker déjà utilisé cette semaine" : "Prendre ce thème avec mon joker"}</button>${oeuvresDe(t)}`;
     return tete + bilan(t, h) + leçon(t) + res(t) + oeuvresDe(t) + `<section><h2>Ce que tu avais écrit</h2><p class="pre">${esc(h.txt || "Rien pour l'instant.")}</p>${h.deb ? `<p class="pre">${esc(h.deb)}</p>` : ""}</section><button class="btn" data-a="refaire" data-k="${id}">Refaire la séance</button>`;
@@ -186,12 +190,13 @@ function vTheme(id) {
   if (e === 0) { q = q?.id === id && q.m === "av" ? q : {id, m:"av", i:0, r:[], c:melange([1,2,3])}; const x = t.q[q.i];
     return tete + `<section><p>${esc(t.acc)}</p><p class="mut pt">Question ${q.i+1} sur 3. Réponds au feeling : tu verras les réponses à la fin. Chercher avant d'apprendre aide à retenir.</p><h2>${esc(x[0])}</h2><div class="ch">${q.c.map(c => `<button data-a="avant" data-k="${c}">${esc(x[c])}</button>`).join("")}<button data-a="avant" data-k="0">Je ne sais pas</button></div></section>`; }
   if (e === 1) { const ch = h.ch;
-    return tete + `<section class="bloc ciel"><h2>Ta mission</h2><p>${esc(t.m)}</p><div class="rang">${ch ? `<span class="num" style="font-size:28px;font-weight:800" id="chrono" data-t="${ch}">${duree(Date.now()-ch)}</span><button class="btn p s" data-a="stop">J'ai fini</button>` : `<button class="btn p s" data-a="chrono">Lancer le chrono</button>${h.mi ? `<span class="gras">${nb(h.mi)} min déjà faites</span>` : ""}`}</div><p class="pt mut">Le chrono compte ton temps pendant que tu es sur une vidéo ou un livre.</p></section>${res(t)}${t.jeu ? monty() : ""}${leçon(t)}${oeuvresDe(t)}<button class="btn p l" data-a="pas">J'ai compris, je passe à la suite</button>`; }
+    return tete + `<section class="bloc ciel"><h2>Ta mission</h2><p>${esc(t.m)}</p><div class="rang">${ch ? `<span class="num" style="font-size:28px;font-weight:800" id="chrono" data-t="${ch}">${duree(Date.now()-ch)}</span><button class="btn p s" data-a="stop">J'ai fini</button>` : `<button class="btn p s" data-a="chrono">Lancer le chrono</button>${h.mi ? `<span class="gras">${nb(h.mi)} min déjà faites</span>` : ""}`}</div><p class="pt mut">Le chrono compte ton temps pendant que tu es sur une vidéo ou un livre.</p></section>${conseil(t)}${res(t)}${t.jeu ? monty() : ""}${leçon(t)}${oeuvresDe(t)}<button class="btn p l" data-a="pas">J'ai compris, je passe à la suite</button>`; }
   if (e === 2) return tete + `<section><h2>Sans regarder : qu'as-tu retenu ?</h2><p>Écris au moins 3 choses avec tes mots. C'est l'étape la plus utile de toute la séance.</p><textarea id="txt" data-c="txt" placeholder="1. …">${esc(h.txt||"")}</textarea><div class="rang entre"><span class="mut pt" id="cpt">${pl(mots(h.txt),"mot")}</span></div></section><button class="btn p l" data-a="pas">Continuer</button>`;
   if (e === 3) return tete + quiz(t);
   if (e === 4) return tete + parole(t, h);
   return tete;
 }
+const conseil = t => { const x = MET[CONSEIL[t.f][T.indexOf(t) % 2]]; return `<section><h2>Ta méthode aujourd'hui : ${esc(x.n.toLowerCase())}</h2><ol class="et3">${x.e.map(e => `<li>${esc(e)}</li>`).join("")}</ol><a class="lien" href="#methodes">Voir les 12 méthodes</a></section>`; };
 const leçon = t => `<section><h2>L'essentiel</h2><p class="pre">${esc(t.n)}</p></section><section><h2>Les mots à avoir</h2><dl>${t.v.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>`;
 const res = t => `<section><h2>À ouvrir</h2>${(L[t.id]||[]).map(ressource).join("")}${t.w.slice(0,2).map(w => ressource(["wiki", w, "Wikipédia", wiki(w)])).join("")}</section>`;
 function quiz(t) {
@@ -234,7 +239,7 @@ function vRev() {
   const d = dues(), n = Object.keys(S.cartes).length;
   if (!rv) {
     const pr = Object.values(S.cartes).map(c => c.d).sort()[0];
-    return `<header class="im">${dessin("cer")}<h1>Révisions</h1><p class="mut">Chaque carte revient après 1, 3, 7, 16, 35, 75 jours… juste avant que tu l'oublies.</p></header>` + (d.length ? `<section class="bloc ciel"><p class="num" style="font-size:76px;font-weight:850">${d.length}</p><p>${d.length > 1 ? "cartes à revoir" : "carte à revoir"} aujourd'hui${d.length > 20 ? ". On en prend 20 à la fois." : "."}</p><button class="btn p l" data-a="revoir">Commencer</button></section>` : `<section class="bloc"><h2>${n ? "Rien à revoir aujourd'hui" : "Pas encore de cartes"}</h2><p>${n ? `Prochaine carte : ${dateFr(pr)}.` : "Termine un premier thème : ses questions et ses mots arriveront ici dès le lendemain."}</p><a class="btn" href="#aujourdhui">Aller au tirage</a></section>`) + (n ? `<section><h2>Tes ${n} cartes</h2>${[["Nouvelles ou à consolider",0,2],["En bonne voie",3,3],["Solides",4,4],["Ancrées",5,9]].map(([l, a, b]) => { const x = Object.values(S.cartes).filter(c => c.r >= a && c.r <= b).length; return `<div class="cond"><div><span>${l}</span><span class="gras">${x}</span></div>${barre(x, n, a > 3 ? "v" : "")}</div>`; }).join("")}</section>` : "");
+    return `<header><h1>Révisions</h1><p class="mut">Chaque carte revient après 1, 3, 7, 16, 35, 75 jours… juste avant que tu l'oublies.</p></header>` + (d.length ? `<section class="bloc ciel"><p class="num" style="font-size:76px;font-weight:850">${d.length}</p><p>${d.length > 1 ? "cartes à revoir" : "carte à revoir"} aujourd'hui${d.length > 20 ? ". On en prend 20 à la fois." : "."}</p><button class="btn p l" data-a="revoir">Commencer</button></section>` : `<section class="bloc"><h2>${n ? "Rien à revoir aujourd'hui" : "Pas encore de cartes"}</h2><p>${n ? `Prochaine carte : ${dateFr(pr)}.` : "Termine un premier thème : ses questions et ses mots arriveront ici dès le lendemain."}</p><a class="btn" href="#aujourdhui">Aller au tirage</a></section>`) + (n ? `<section><h2>Tes ${n} cartes</h2>${[["Nouvelles ou à consolider",0,2],["En bonne voie",3,3],["Solides",4,4],["Ancrées",5,9]].map(([l, a, b]) => { const x = Object.values(S.cartes).filter(c => c.r >= a && c.r <= b).length; return `<div class="cond"><div><span>${l}</span><span class="gras">${x}</span></div>${barre(x, n, a > 3 ? "v" : "")}</div>`; }).join("")}</section>` : "");
   }
   const k = rv.l[rv.i], c = k && carte(k);
   if (!c) return `<header><h1>Révision terminée</h1></header><section class="bloc ciel"><p class="num" style="font-size:46px;font-weight:800">${rv.ok} / ${rv.l.length}</p><p>${rv.ok === rv.l.length ? "Tout retrouvé. Ces cartes reviendront plus tard." : "Les cartes ratées reviennent demain. Se tromper puis corriger fait progresser."}</p></section><a class="btn p l" href="#aujourdhui" data-a="finrev">Continuer</a>`;
@@ -253,7 +258,7 @@ const ROND = [0,1,2,3,4,5].flatMap(i => DOM.map(([d]) => T.filter(t => t.d === d
 const serie = f => DOM.flatMap(([d]) => { const x = T.filter(t => t.d === d), l = []; for (let i = 0; i < 18; i++) l.push([x[i%6].id, Math.floor(i/6)]); return [l[2*f], l[2*f+1]]; });
 function vTest() {
   const e = S.te;
-  if (!e) { const d = S.tests.at(-1); return `<header class="im">${dessin("esp")}<a class="lien" href="#profil">Retour</a><h1>Test de niveau</h1></header><section class="bloc ciel"><p>24 questions, 2 par domaine, environ 6 minutes. Chaque test utilise des questions différentes, pour ne pas mesurer seulement ta mémoire du test précédent.</p><p class="gras">Ne cherche rien et ne devine pas : choisis « Je ne sais pas » si c'est le cas.</p><button class="btn p l" data-a="test">Commencer</button></section>${d ? `<p>Dernier résultat : ${d.ok} sur 24, le ${dateFr(jour(new Date(d.t)))}. Refais-le environ tous les 30 jours.</p>` : ""}`; }
+  if (!e) { const d = S.tests.at(-1); return `<header><a class="lien" href="#profil">Retour</a><h1>Test de niveau</h1></header><section class="bloc ciel"><p>24 questions, 2 par domaine, environ 6 minutes. Chaque test utilise des questions différentes, pour ne pas mesurer seulement ta mémoire du test précédent.</p><p class="gras">Ne cherche rien et ne devine pas : choisis « Je ne sais pas » si c'est le cas.</p><button class="btn p l" data-a="test">Commencer</button></section>${d ? `<p>Dernier résultat : ${d.ok} sur 24, le ${dateFr(jour(new Date(d.t)))}. Refais-le environ tous les 30 jours.</p>` : ""}`; }
   const l = serie(e.f), i = e.r.length;
   if (i >= 24) { const d = S.tests.at(-1), a = S.tests[0]; return `<header><h1>${d.ok} sur 24</h1><p>${S.tests.length > 1 ? `Ton premier test : ${a.ok} sur 24. Écart : ${d.ok-a.ok >= 0 ? "+" : ""}${d.ok-a.ok}.` : "C'est ton point de départ. Un score bas est normal : ces questions couvrent tout ce que tu vas apprendre."}</p></header><section><h2>Par domaine</h2>${DOM.map(([k, n]) => `<div class="dom" style="${monde(k)}"><span>${n}</span>${barre(d.d[k]||0, 2)}<span class="gras">${d.d[k]||0} / 2</span></div>`).join("")}</section><p class="mut">Les corrections ne sont pas affichées : tu verras ces questions dans les thèmes.</p><a class="btn p l" href="#aujourdhui" data-a="fintest">Continuer</a>`; }
   const [id, n] = l[i], x = PAR[id].q[n]; e.c ||= melange([1,2,3]);
@@ -273,13 +278,63 @@ function listeO() {
   const c = plat(cO), l = OE.filter(([o, t]) => { const k = o[0]+":"+o[1]; return (fO === "tous" || fO === o[0] || fO === "n"+o[4] || fO === "lib" && /[Gg]ratuit/.test(o[3]) || fO === "fav" && S.fav[k]?.on || fO === "vu" && S.oeu[k]?.vu) && (!c || plat(o[1]+o[2]+DN[t.d]).includes(c)); });
   return l.length ? l.map(([o, t]) => oeuvre(o, t)).join("") : `<p class="mut" style="padding:16px 0">Aucune œuvre ici.</p>`;
 }
-const vOeuvres = () => `<header><h1>${OE.length} œuvres à connaître</h1><p class="mut">Commence par « Facile ». « Avis des gens » ouvre les critiques de SensCritique.</p><input type="search" id="cO" value="${esc(cO)}" placeholder="Titre ou auteur" aria-label="Chercher une œuvre"></header>${filtres("fO", [["tous","Tout"],["n1","Facile"],["livre","Livres"],["film","Films"],["lib","Gratuits"],["fav","Favoris"],["vu","Lus et vus"],["n2","Moyen"],["n3","Exigeant"]], fO)}<div class="liste" id="lO">${listeO()}</div>`;
+const seg = v => `<div class="seg" role="group" aria-label="Bibliothèque">${[["oeuvres","Œuvres"],["figures","Figures"],["methodes","Méthodes"]].map(([k, n]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</div>`;
+const vOeuvres = () => `<header>${seg("oeuvres")}<h1>${OE.length} œuvres à connaître</h1><p class="mut">Commence par « Facile ». « Avis des gens » ouvre les critiques de SensCritique.</p><input type="search" id="cO" value="${esc(cO)}" placeholder="Titre ou auteur" aria-label="Chercher une œuvre"></header>${filtres("fO", [["tous","Tout"],["n1","Facile"],["livre","Livres"],["film","Films"],["lib","Gratuits"],["fav","Favoris"],["vu","Lus et vus"],["n2","Moyen"],["n3","Exigeant"]], fO)}<div class="liste" id="lO">${listeO()}</div>`;
+
+/* ---------- Figures ---------- */
+let fF = "tous";
+const ini = f => { const l = f.n.replace(/\(.*/, "").split(/[ -]+/).filter(w => /^[A-ZÀ-Ý]/.test(w)); return l.length > 1 ? l[0][0] + l.at(-1)[0] : f.n.slice(0, 2); };
+const ans = ([a, b]) => a < 0 ? `${-a} à ${-b} av. J.-C.` : b ? `${a} à ${b}` : `${a}`;
+const vie = f => f.y[1] ? ans(f.y) : `depuis ${f.y[0]}`;
+const vFigures = () => `<header>${seg("figures")}<h1>${FI.length} figures à connaître</h1><p class="mut">Pour chacune : son idée, ce que tu peux lui prendre, par où commencer.</p></header>${filtres("fF", [["tous","Toutes"],["fav","Favoris"], ...Object.entries(GROUPES).map(([k, [n]]) => [k, n])], fF)}<div class="liste grille">${FI.filter(f => fF === "tous" || f.g === fF || fF === "fav" && S.fav["f-"+f.id]?.on).map(f => `<div class="carte fig" style="${monde(GROUPES[f.g][1])}"><a class="tuile" href="#f-${f.id}"><span class="mono" aria-hidden="true">${ini(f)}</span><strong>${esc(f.n)}</strong><small>${vie(f)}</small></a>${etoile("f-"+f.id, f.n)}${S.cartes["f-"+f.id+":o0"] ? '<span class="fait">En révision</span>' : ""}</div>`).join("") || `<p>Aucune figure ici. Touche l'étoile d'une figure pour l'ajouter.</p>`}</div>`;
+function vFigure(id) {
+  const f = FIG[id]; if (!f) return `<p>Cette figure n'existe pas.</p>`; const k = "f-"+id+":o0", c = S.cartes[k];
+  return `<header class="fg"><span class="mono" aria-hidden="true">${ini(f)}</span><div class="rang entre"><a class="lien" href="#figures">Retour</a>${etoile("f-"+id, f.n)}</div><p class="gras">${GROUPES[f.g][0]}, ${vie(f)}</p><h1>${esc(f.n)}</h1></header><section><h2>Son idée</h2><p>${esc(f.i)}</p></section><section class="bloc ciel"><h2>À lui prendre</h2><p>${esc(f.a)}</p></section><section><h2>Par où commencer</h2><p>${esc(f.o)}</p>${ressource(["wiki", f.n, "Wikipédia", wiki(f.w || f.n)])}</section><section><h2>Pour t'en souvenir</h2><p>${esc(f.q[0])}</p>${c ? `<p class="gras" style="color:var(--ok)">Dans tes révisions, prochaine fois le ${dateFr(c.d)}.</p>` : `<button class="btn p l" data-a="figrev" data-k="${id}">Ajouter à mes révisions</button>`}</section>`;
+}
+
+/* ---------- Méthodes ---------- */
+const PRV = ["","Preuves partagées","Preuves moyennes","Bonnes preuves","Preuves très solides"], VRD = {3:["Solide","ok"],2:["Plausible","mo"],0:["Faux","ko"]};
+const jauge = p => `<span class="jauge" role="img" aria-label="${PRV[p]}">${[1,2,3,4].map(i => `<i class="${i <= p ? "a" : ""}"></i>`).join("")}</span>`;
+const lk = (t, u) => `<p class="pt"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></p>`;
+let dm = null, dmT;
+function defi() {
+  const b = S.defi, m = x => b[x]?.length ? `${Math.max(...b[x])} sur 10` : "pas encore fait";
+  if (!dm) return `<section class="bloc" id="defi"><h2>Le défi des 10 mots</h2><p>45 secondes pour retenir 10 mots dans l'ordre. Fais-le une fois normalement, puis une fois avec le palais de mémoire.</p><p class="gras">Sans méthode : ${m("sans")}. Avec le palais : ${m("avec")}.</p><div class="rang"><button class="btn p s" data-a="defi" data-k="sans">Sans méthode</button><button class="btn s" data-a="defi" data-k="avec">Avec le palais</button></div></section>`;
+  if (dm.e === 0) return `<section class="bloc" id="defi"><div class="rang entre"><h2>Retiens-les dans l'ordre</h2><span class="num" style="font-size:28px;font-weight:800" id="dmT">${Math.max(0, Math.ceil((dm.fin-Date.now())/1000))}</span></div>${dm.k === "avec" ? "<p>Place chaque mot à un endroit de chez toi, dans l'ordre où tu marches : porte, couloir, canapé… Plus l'image est bizarre, mieux c'est.</p>" : ""}<ol class="mots10">${dm.l.map(w => `<li>${w}</li>`).join("")}</ol><button class="btn p s" data-a="defi2">Je suis prêt</button></section>`;
+  if (dm.e === 1) return `<section class="bloc" id="defi"><h2>Écris-les dans l'ordre</h2><textarea id="dmx" placeholder="Un mot par ligne" autocapitalize="off" aria-label="Les 10 mots"></textarea><button class="btn p s" data-a="defi3">Corriger</button></section>`;
+  return `<section class="bloc" id="defi"><h2>${dm.ok} sur 10 à la bonne place</h2><p>${dm.nb} mots retrouvés en tout. Il fallait : ${dm.l.join(", ")}.</p><button class="btn p s" data-a="defi0">Recommencer</button></section>`;
+}
+const majDefi = () => { const o = $("#defi"); if (o) { o.outerHTML = defi(); typo($("#defi")); } };
+const vMethodes = () => `<header>${seg("methodes")}<h1>Apprendre à apprendre</h1><p class="mut">12 méthodes classées par solidité des preuves. L'appli t'en propose une à chaque séance.</p></header>
+<section><div class="liste">${[...ME].sort((a, b) => b.p - a.p).map(x => `<details class="met"><summary><span>${esc(x.n)}<span class="mut pt" style="display:block;font-weight:500">${esc(x.r)}</span></span>${jauge(x.p)}</summary><ol class="et3">${x.e.map(e => `<li>${esc(e)}</li>`).join("")}</ol><p>${esc(x.x)}</p><p><span class="gras">Limite.</span> ${esc(x.l)}</p><p class="pt"><span class="gras">${PRV[x.p]}.</span> <a href="${x.s[1]}" target="_blank" rel="noopener">${esc(x.s[0])}</a></p></details>`).join("")}</div></section>
+${defi()}
+<section><h2>Ce que conseillent les gens en ligne</h2><p>Les conseils les plus partagés, comparés aux études.</p><div class="liste">${RESEAUX.map(x => `<div class="gens"><span class="vd ${VRD[x.v][1]}">${VRD[x.v][0]}</span><h3>${esc(x.c)}</h3><p>${esc(x.t)}</p>${lk(x.o, x.u)}</div>`).join("")}</div></section>
+<section><h2>Des vidéos très vues sur le sujet</h2>${VIDEOS.map(ressource).join("")}</section>
+<section><h2>Trois idées fausses</h2><div class="liste">${MYTHES.map(([a, b, s, u]) => `<div class="gens"><h3>${esc(a)}</h3><p>${esc(b)}</p>${lk(s, u)}</div>`).join("")}</div></section>
+<section><h2>Ce qui rend vraiment plus intelligent</h2><p>Ton QI bouge peu. Ce que tu sais, tes mots, ta mémoire et ta façon de raisonner bougent beaucoup.</p><div class="liste">${E.map(([a, b, c, s, u]) => `<details class="met"><summary><span>${a}</span></summary><p>${b}</p><p><span class="gras">Dans l'appli.</span> ${c}</p>${lk(s, u)}</details>`).join("")}</div></section>
+<section><h2>D'où viennent les paliers ?</h2><p>Les mesures sont réelles : temps, bonnes réponses, oublis, textes. Les seuils (Bronze, Argent, Or…) sont un choix, réglé pour 20 minutes par jour. Aucune étude ne dit qu'un palier vaut un nombre de points de QI.</p></section>`;
+
+/* ---------- Test de raisonnement ---------- */
+const LIMITE = 20; let rzl = null, rzv = false, rzT;
+const questions = g => rzl?.g === g ? rzl.l : (rzl = {g, l:raisonnement(g)}).l;
+const hasard = l => l.reduce((a, x) => a + 1/x.c.length, 0);
+const vraiQI = `<section><h2>Et un vrai QI ?</h2><p>Un QI compare ta note à celle d'un large groupe testé dans les mêmes conditions. Aucune appli ne peut le faire honnêtement, celle-ci non plus. Deux vraies options :</p>${[["article","Test surveillé de Mensa France","50 € sur les séances affichées, tarif réduit avant 26 ans","https://www.mensa.fr/","décembre 2026"],["article","Pré-test gratuit de Mensa France","Pour voir à quoi ça ressemble","https://www.mensa.fr/autotest",""]].map(ressource).join("")}<p>Le bilan complet (tests de Wechsler, comme la WAIS) se passe chez un psychologue. Il coûte souvent de 150 à 300 €. Utile pour une vraie question de santé ou d'école, pas pour la curiosité.</p></section>`;
+function vRaison() {
+  const e = S.rz, d = S.rais.at(-1), a = S.rais[0];
+  if (!e) return `<header><a class="lien" href="#profil">Retour</a><h1>Test de raisonnement</h1><p>24 questions, ${LIMITE} minutes au plus. Matrices, suites, logique et rotations : les familles de questions qu'on trouve dans les tests de QI.</p></header><section><p>Prends un endroit calme, une feuille, et ne reviens pas en arrière. Les questions sont nouvelles à chaque fois.</p><button class="btn p l" data-a="rz">Commencer</button>${d ? `<p>Dernier résultat : ${d.ok} sur 24, le ${dateFr(jour(new Date(d.t)))}. Premier : ${a.ok} sur 24.</p>` : ""}</section><section class="bloc"><h2>Ce que ton score veut dire</h2><p>C'est un score brut, à comparer seulement avec toi-même. Le 2e passage monte souvent un peu par simple habitude : compare plutôt à partir du 2e, à un mois d'intervalle.</p></section>${vraiQI}`;
+  const l = questions(e.g), i = e.r.length;
+  if (e.fini) return `<header><a class="lien" href="#profil" data-a="rzfin">Fermer</a><h1>${d.ok} sur 24</h1><p>En ${duree(d.ms)}. Au hasard, on obtient environ ${nb(hasard(l))} sur 24.${S.rais.length > 1 ? ` Ton premier test : ${a.ok}.` : ""}</p></header><section><h2>Par famille</h2>${Object.entries(FAM).map(([k, n]) => `<div class="dom"><span>${n}</span>${barre(d.f[k]||0, 6)}<span class="gras">${d.f[k]||0} / 6</span></div>`).join("")}</section><section><h2>Corrections</h2>${l.map((x, n) => `<details class="met"><summary><span><span class="${e.r[n] === x.ok ? "bon" : "mal"}">${e.r[n] === x.ok ? "Juste" : e.r[n] == null || e.r[n] < 0 ? "Sans réponse" : "Faux"}</span> ${n+1}. ${FAM[x.f]}</span></summary><p class="gras">${esc(x.q)}</p>${x.fig}<div class="choix g${x.g}">${x.c.map((c, j) => `<span class="${j === x.ok ? "ok" : j === e.r[n] ? "ko" : ""}">${c}</span>`).join("")}</div><p>${esc(x.x)}</p></details>`).join("")}</section>${vraiQI}`;
+  const x = l[i];
+  return `<header><div class="rang entre"><span class="puce">${FAM[x.f]}</span><span class="gras">${i+1} / 24, <span id="rzT">${duree(e.d + LIMITE*6e4 - Date.now())}</span></span></div>${barre(i, 24)}</header><section class="rz"><h2>${esc(x.q)}</h2>${x.fig}<div class="choix g${x.g}">${x.c.map((c, j) => `<button data-a="rzr" data-k="${j}" aria-label="Réponse ${j+1}${/^</.test(c) ? "" : " : " + esc(c)}">${c}</button>`).join("")}</div><button class="lien" data-a="rzr" data-k="-1">Je ne sais pas</button></section>`;
+}
+function finRz() { const e = S.rz; if (!e || e.fini) return; const l = questions(e.g), f = {}; let ok = 0; l.forEach((x, i) => { if (e.r[i] === x.ok) { ok++; f[x.f] = (f[x.f]||0)+1; } }); e.fini = true; S.rais.push({t:Date.now(), ok, f, ms:Math.min(Date.now()-e.d, LIMITE*6e4)}); garde(); if (route() === "raison") { rendu(); scrollTo(0, 0); } }
+setInterval(() => { const e = S.rz; if (e && !e.fini) { const r = e.d + LIMITE*6e4 - Date.now(); if (r <= 0) finRz(); else { const c = $("#rzT"); if (c) c.textContent = duree(r); } } if (dm?.e === 0) { const c = $("#dmT"), r = Math.ceil((dm.fin-Date.now())/1000); if (r <= 0) { dm.e = 1; majDefi(); } else if (c) c.textContent = r; } }, 500);
 
 /* ---------- Profil ---------- */
 function courbe() {
   const t = S.tests; if (!t.length) return `<p>Aucun test pour l'instant. <a href="#test">Faire le premier</a>, en 6 minutes.</p>`;
   const W = 340, H = 150, x = i => t.length === 1 ? W/2 : 24 + i*(W-48)/(t.length-1), y = v => H-26 - v/24*(H-56);
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px" role="img" aria-label="Scores des tests : ${t.map(z => z.ok + " sur 24").join(", ")}"><path d="M10 ${y(0)}H${W-10}" stroke="#e6deed" stroke-width="1.500"/><polyline points="${t.map((z, i) => x(i)+","+y(z.ok)).join(" ")}" fill="none" stroke="#2b1045" stroke-width="4" stroke-linejoin="round"/>${t.map((z, i) => `<circle cx="${x(i)}" cy="${y(z.ok)}" r="6" fill="#ff4b33" stroke="#2b1045" stroke-width="3"/>${t.length < 7 || i === 0 || i === t.length-1 ? `<text x="${x(i)}" y="${y(z.ok)-13}" text-anchor="middle" font-size="15" font-weight="700">${z.ok}</text><text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="13" fill="#665673">${dateFr(jour(new Date(z.t)))}</text>` : ""}`).join("")}</svg><p class="pt mut">Bonnes réponses sur 24, avec des questions différentes à chaque test.</p>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px" role="img" aria-label="Scores des tests : ${t.map(z => z.ok + " sur 24").join(", ")}"><path d="M10 ${y(0)}H${W-10}" stroke="#ddd7e5" stroke-width="1.500"/><polyline points="${t.map((z, i) => x(i)+","+y(z.ok)).join(" ")}" fill="none" stroke="#2b1045" stroke-width="4" stroke-linejoin="round"/>${t.map((z, i) => `<circle cx="${x(i)}" cy="${y(z.ok)}" r="6" fill="#ff4b33" stroke="#2b1045" stroke-width="3"/>${t.length < 7 || i === 0 || i === t.length-1 ? `<text x="${x(i)}" y="${y(z.ok)-13}" text-anchor="middle" font-size="15" font-weight="700">${z.ok}</text><text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="13" fill="#665673">${dateFr(jour(new Date(z.t)))}</text>` : ""}`).join("")}</svg><p class="pt mut">Bonnes réponses sur 24, avec des questions différentes à chaque test.</p>`;
 }
 let razP = false;
 function vProfil() {
@@ -290,11 +345,12 @@ function vProfil() {
   <div class="rampe">${NIV.map((z, n) => `<div class="${n <= i ? "a" : ""}">${medaille(n,"")}<span>${z.n}</span></div>`).join("")}</div>
   ${s ? `<section class="bloc"><h2>Pour passer ${s.n}</h2><p class="mut pt">Il faut remplir toutes les conditions. À 20 min par jour : ${s.d} depuis le début (estimation).</p>${cd}</section>` : `<section class="bloc ciel"><h2>Palier suprême atteint</h2><p>Garde-le : si tu oublies, tes savoirs solides baissent et le niveau aussi.</p></section>`}
   <section><h2>Suis-je plus intelligent ?</h2><p class="gras">${verdict}</p>${courbe()}<a class="btn" href="#test">${d ? "Refaire un test" : "Faire le test"}</a>
-  <p>Cette appli mesure ce que tu sais, ce que tu retiens, ta clarté et si tu juges bien ce que tu sais. Elle ne mesure pas ton QI : aucun chiffre ici ne le prétend.</p></section>
+  <p>Cette appli mesure ce que tu sais, ce que tu retiens, ta clarté et si tu juges bien ce que tu sais. Elle ne donne pas de QI : aucune appli ne peut le faire honnêtement.</p></section>
+  <section class="bloc"><h2>Ton raisonnement</h2><p>${S.rais.length ? `Dernier test : ${S.rais.at(-1).ok} sur 24. Premier : ${S.rais[0].ok} sur 24.` : "Matrices, suites, logique, rotations : 24 questions en 20 minutes, nouvelles à chaque fois."}</p><a class="btn p" href="#raison">${S.rz && !S.rz.fini ? "Reprendre le test" : S.rais.length ? "Refaire le test" : "Faire le test"}</a></section>
   <section><h2>Tes chiffres</h2><div class="tuiles"><div><span class="num">${e.n ? nb(100*e.k/e.n) + " %" : "–"}</span>retenu après 7 jours ou plus${e.n && e.n < 20 ? ` (${e.n} réponses, encore fragile)` : ""}</div><div><span class="num">${e.solides}</span>savoirs solides sur ${TOTAL}</div><div><span class="num">${e.sn ? nb(100*(Object.values(S.cartes).reduce((x, c) => x+c.s[1], 0))/e.sn) + " %" : "–"}</span>de justesse quand tu te dis sûr</div><div><span class="num">${e.avis ? nb(e.clarte,1) : "–"}</span>${e.avis ? `clarté sur 5, selon ${pl(e.avis,"proche")}` : "aucun avis de proche"}</div></div>
   <div class="cond"><div><span>Équivalent d'une année de collège (environ 900 h de cours)</span><span class="gras" style="white-space:nowrap;flex:none">${nb(e.heures/9,1)} %</span></div>${barre(e.heures, 900)}</div></section>
   <section><h2>Domaine par domaine</h2>${DOM.map(([k, n]) => `<div class="dom" style="${monde(k)}"><span>${n}</span>${barre(e.dom[k]||0, 6)}<span class="gras">${e.dom[k]||0} / 6</span></div>`).join("")}</section>
-  <a class="res" href="#science">${ic("oe")}<span><span class="gras">Ce qui rend vraiment plus intelligent</span><small>Les études, et comment l'appli les utilise</small></span>${ic("va")}</a>
+  <a class="res" href="#methodes">${ic("oe")}<span><span class="gras">Ce qui rend vraiment plus intelligent</span><small>Les études, et comment l'appli les utilise</small></span>${ic("va")}</a>
   <section><h2>Réglages</h2><p>Temps par jour</p><div class="filtres" style="margin:0;padding:0" role="group" aria-label="Temps par jour">${[10,15,20,30].map(n => `<button data-a="budget" data-k="${n}" aria-pressed="${S.budget === n}">${n} min</button>`).join("")}</div>
   <p>Tes progrès restent dans ce téléphone : personne d'autre ne les voit. ${S.sauv ? `Dernière sauvegarde : ${dateFr(S.sauv)}.` : "Aucune sauvegarde pour l'instant."}</p><div class="rang"><button class="btn s b" data-a="exporte">Sauvegarder dans un fichier</button><label class="btn s">Reprendre un fichier<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><button class="lien" style="color:var(--ko)" data-a="raz">${razP ? "Toucher encore pour tout effacer" : "Tout remettre à zéro"}</button></section>`;
 }
@@ -306,7 +362,6 @@ const E = [
  ["Dormir","Une nuit blanche avant d'apprendre gêne nettement la mémoire. Après, elle gêne aussi, mais moins.","À toi de jouer : une séance courte vaut mieux qu'une nuit raccourcie.","Newbury et ses collègues, 2021","https://pmc.ncbi.nlm.nih.gov/articles/PMC8893218/"],
  ["Bouger","Sur 2 724 essais et 258 279 personnes, l'exercice améliore un peu à modérément les capacités de réflexion, la mémoire et le contrôle de soi.","Écoute les podcasts en marchant.","Singh et ses collègues, 2025","https://pubmed.ncbi.nlm.nih.gov/40049759/"],
  ["Se servir de l'IA comme d'un prof","Près de 1 000 lycéens ont travaillé avec une IA. Sans garde-fous, ils ont fait 17 % de moins à l'examen sans elle.","Tu écris d'abord, l'IA corrige ensuite. Jamais l'inverse.","Bastani et ses collègues, 2025","https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education/"]];
-const vScience = () => `<header><a class="lien" href="#profil">Retour</a><h1>Ce qui rend vraiment plus intelligent</h1><p>Ton QI bouge peu. Ce que tu sais, tes mots, ta mémoire et ta façon de raisonner bougent beaucoup. C'est là-dessus que l'appli travaille.</p></header>${E.map(([a, b, c, s, u]) => `<section><h2>${a}</h2><p>${b}</p><p><span class="gras">Dans l'appli.</span> ${c}</p><p class="pt"><a href="${u}" target="_blank" rel="noopener">${s}</a></p></section>`).join("")}<section class="bloc"><h2>Ce qui ne marche pas</h2><p>Les jeux d'« entraînement cérébral » : on devient meilleur au jeu, pas plus intelligent. Une revue des synthèses conclut que l'effet sur les autres capacités est nul.</p><p class="pt"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9903001/" target="_blank" rel="noopener">Gobet et Sala, 2023</a></p></section><section><h2>D'où viennent les paliers ?</h2><p>Les mesures sont réelles : temps, bonnes réponses, oublis, textes. Les seuils (Bronze, Argent, Or…) sont mon choix, réglés pour 20 minutes par jour. Aucune étude ne dit qu'un palier vaut un nombre de points de QI.</p></section>`;
 
 /* ---------- Textes à copier pour l'IA ---------- */
 const base = t => `Thème : ${t.t}\nNotes de cours : ${t.n}\nQuestion : ${t.deb[0]}`;
@@ -316,16 +371,16 @@ const colle = async x => { try { await navigator.clipboard.writeText(x); return 
 // Typographie française : espaces insécables et apostrophes courbes.
 function typo(z) { const w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (n.parentNode.nodeName === "TEXTAREA") continue; const x = n.data.replace(/ ([:;!?»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\p{L})'/gu, "$1’"); if (x !== n.data) n.data = x; } }
 const route = () => decodeURIComponent(location.hash.slice(1)) || "aujourdhui";
-const ONG = [["aujourdhui","Tirage","tirage"],["revisions","Révisions","rev"],["themes","Thèmes","th"],["oeuvres","Œuvres","oe"],["profil","Profil","pr"]];
+const ONG = [["aujourdhui","Tirage","tirage"],["revisions","Révisions","rev"],["themes","Thèmes","th"],["oeuvres","Biblio","oe"],["profil","Profil","pr"]];
 let der = "";
 function peint(r) {
   const t = r === "aujourdhui" ? S.cur && PAR[S.cur] : r.startsWith("t-") ? PAR[r.slice(2)] : rv ? rv.l[rv.i] && carte(rv.l[rv.i])?.t : r === "test" && S.te && S.te.r.length < 24 ? PAR[serie(S.te.f)[S.te.r.length][0]] : null;
-  const w = MONDES[t ? t.d : {aujourdhui:"jaune", revisions:"cer", themes:"lan", oeuvres:"soc", test:"esp", science:"mat"}[r] || "nuit"], z = document.documentElement.style;
+  const w = MONDES[r.startsWith("f-") && FIG[r.slice(2)] ? GROUPES[FIG[r.slice(2)].g][1] : t ? t.d : "nuit"], z = document.documentElement.style;
   for (const k in w) z.setProperty("--" + k, w[k]); document.body.classList.toggle("plein", r === "aujourdhui"); document.body.classList.toggle("accueil", r === "aujourdhui" && !t); $("meta[name=theme-color]").content = w.c;
 }
 function rendu() {
-  const r = route(), o = r.startsWith("t-") ? S.cur === r.slice(2) ? "aujourdhui" : "themes" : r === "science" || r === "test" ? "profil" : r, haut = r !== der; der = r; peint(r); const y = scrollY, op = [...document.querySelectorAll("details")].map(d => d.open);
-  m.innerHTML = r.startsWith("t-") ? vTheme(r.slice(2)) : r === "revisions" ? vRev() : r === "themes" ? vThemes() : r === "oeuvres" ? vOeuvres() : r === "profil" ? vProfil() : r === "science" ? vScience() : r === "test" ? vTest() : vJour();
+  const r = route(), o = r.startsWith("t-") ? S.cur === r.slice(2) ? "aujourdhui" : "themes" : r === "raison" || r === "test" ? "profil" : r === "figures" || r === "methodes" || r === "science" || r.startsWith("f-") ? "oeuvres" : r, haut = r !== der; der = r; peint(r); const y = scrollY, op = [...document.querySelectorAll("details")].map(d => d.open);
+  m.innerHTML = r.startsWith("t-") ? vTheme(r.slice(2)) : r === "revisions" ? vRev() : r === "themes" ? vThemes() : r === "oeuvres" ? vOeuvres() : r === "profil" ? vProfil() : r === "raison" ? vRaison() : r === "figures" ? vFigures() : r.startsWith("f-") ? vFigure(r.slice(2)) : r === "methodes" || r === "science" ? vMethodes() : r === "test" ? vTest() : vJour();
   const nd = dues().length; nav.innerHTML = ONG.map(([k, n, i]) => `<a href="#${k}" ${o === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${n}</span>${k === "revisions" && nd ? `<b aria-label="${nd} à revoir">${nd > 99 ? "99+" : nd}</b>` : ""}</a>`).join("");
   typo(m);
   if (haut) scrollTo(0, 0); else { document.querySelectorAll("details").forEach((d, i) => { if (op.length === document.querySelectorAll("details").length) d.open = op[i]; }); scrollTo(0, y); }
@@ -355,6 +410,10 @@ const A = {
   porte(k) { mo.ch = +k; const l = [0,1,2].filter(i => i !== mo.ch && i !== mo.tr); mo.ou = l[Math.floor(Math.random()*l.length)]; majMonty(); }, garde() { finMonty(false); }, change() { finMonty(true); }, rejoue() { mo = {tr:0, ch:null, ou:null, fin:false, st:mo.st}; majMonty(); },
   revoir() { rv = {l:melange(dues().slice(0,20)), i:0, ok:0}; rendu(); scrollTo(0, 0); }, rcoche(k) { rv.s = +k; rendu(); }, rvalide(k) { rv.vu = true; rnote(rv.s === 0, k === "1"); rendu(); }, rvoir() { rv.vu = true; rendu(); }, rauto(k) { rnote(k === "1", null); rsuite(); }, compte() { rv.b = true; rendu(); }, rsuite, arret() { rv = null; rendu(); }, finrev() { rv = null; },
   test() { S.te = {f:S.tests.length % 9, r:[]}; garde(); rendu(); }, trep(k) { const e = S.te; e.r.push(+k); e.c = null; if (e.r.length === 24) { const l = serie(e.f), d = {}; let ok = 0; e.r.forEach((x, i) => { if (x === 1) { ok++; const z = PAR[l[i][0]].d; d[z] = (d[z]||0)+1; } }); S.tests.push({t:Date.now(), f:e.f, ok, d}); verifNiveau(); } garde(); rendu(); scrollTo(0, 0); }, fintest() { S.te = null; garde(); },
+  fF(k) { fF = k; rendu(); }, figrev(k) { note("f-"+k+":o0", true, null); garde(); rendu(); dit("Ajoutée : elle revient demain."); },
+  defi(k) { dm = {k, e:0, l:melange(MOTS10).slice(0, 10), fin:Date.now()+45e3}; majDefi(); }, defi2() { dm.e = 1; majDefi(); $("#dmx")?.focus(); }, defi0() { dm = null; majDefi(); },
+  defi3() { const r = $("#dmx").value.split(/[\n,;]+/).map(w => w.trim()).filter(Boolean); dm.ok = dm.l.filter((w, i) => r[i] && proche(r[i], w)).length; dm.nb = dm.l.filter(w => r.some(z => proche(z, w))).length; dm.e = 2; S.defi[dm.k] = [...(S.defi[dm.k]||[]), dm.ok].slice(-30); garde(); majDefi(); },
+  rz() { S.rz = {g:Math.floor(Math.random()*2**31), d:Date.now(), r:[]}; garde(); rendu(); scrollTo(0, 0); }, rzr(k) { const e = S.rz; if (!e || e.fini) return; e.r.push(+k); garde(); if (e.r.length >= 24) return finRz(); rendu(); scrollTo(0, 0); }, rzfin() { S.rz = null; garde(); },
   fT(k) { fT = k; rendu(); }, fO(k) { fO = k; rendu(); },
   vu(k) { const o = S.oeu[k] || {}; S.oeu[k] = {...o, vu:!o.vu, u:Date.now()}; garde(); rendu(); }, noteo(k, b) { S.oeu[k] = {...S.oeu[k], no:+b.dataset.n, u:Date.now()}; garde(); rendu(); },
   budget(k) { S.budget = +k; garde(); rendu(); }, async exporte() {
@@ -372,7 +431,7 @@ document.addEventListener("submit", e => { e.preventDefault(); if (e.target.data
 document.addEventListener("change", async e => { if (e.target.id !== "imp") return; const f = e.target.files[0]; if (!f) return;
   try { const x = JSON.parse(await f.text()); if (x.v !== 1 || !x.th || !x.cartes) throw 0; S = fusion(S, x); garde(); vuNiv = niveau(mesures()); rendu(); dit("Progrès repris."); } catch { dit("Ce fichier n'est pas une sauvegarde valide."); } });
 let tS; document.addEventListener("input", e => { const z = e.target; if (z.dataset.c) { const h = th(S.cur); h[z.dataset.c] = z.value; h.u = Date.now(); local(); clearTimeout(tS); tS = setTimeout(garde, 900); const c = $("#cpt"); if (c) c.textContent = pl(mots(z.value), "mot"); } if (z.id === "cT") { cT = z.value; $("#lT").innerHTML = listeT(); typo($("#lT")); } if (z.id === "cO") { cO = z.value; $("#lO").innerHTML = listeO(); typo($("#lO")); } });
-addEventListener("hashchange", () => { const r = route(); if (r !== "themes") choix = false; if (r !== "revisions" && rv) rv = null; if (tourne) return; rendu(); });
+addEventListener("hashchange", () => { const r = route(); if (r !== "themes") choix = false; if (r !== "revisions" && rv) rv = null; if (r !== "methodes") dm = null; if (tourne) return; rendu(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !saisie()) rendu(); });
 vuNiv = niveau(mesures()); rendu(); branche();
 }

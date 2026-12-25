@@ -1,16 +1,9 @@
 # La Roue du savoir
 
-Une appli de culture générale : on tire un levier, la machine sort un thème parmi 72, puis guide une séance d'environ 20 minutes avec quiz, débat et révisions espacées.
+Appli de culture générale à ouvrir sur https://atelier-s24.github.io/roue-du-savoir/
 
-**Ouvrir l'appli :** https://atelier-s24.github.io/roue-du-savoir/
+- 72 thèmes, 120 œuvres, 48 figures, 12 méthodes d'apprentissage avec leurs sources
+- quiz, révisions espacées, débats, test de niveau, test de raisonnement (score brut, pas un QI)
+- aucune donnée envoyée : les progrès restent dans le téléphone
 
-Sur iPhone : ouvrir dans Safari, Partager, puis « Sur l'écran d'accueil ». Elle marche ensuite sans réseau, sauf les liens vers les vidéos et les articles.
-
-Les progrès restent dans l'appareil. Rien n'est envoyé.
-
-- `themes-1.js` à `themes-4.js` : contenu des thèmes
-- `liens.js` : vidéos, podcasts et articles
-- `appli.js` : fonctionnement
-- `style.css` et `dessins.js` : couleurs, dessins et mise en page
-- `titre.woff2` et `texte.woff2` : polices Gabarito et Figtree (licence libre OFL)
-- `sw.js` : fonctionnement hors ligne (changer le numéro de version à chaque mise à jour)
+Fichiers : `themes-*.js`, `figures.js`, `methodes.js`, `reseaux.js` (contenu), `raison.js` (questions de raisonnement), `appli.js` (logique), `style.css` et `dessins.js` (apparence), `sw.js` (hors ligne ; changer le numéro à chaque mise à jour).
