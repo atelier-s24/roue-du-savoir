@@ -85,7 +85,6 @@ details{background:var(--gris);border-radius:14px;padding:8px 15px}summary{curso
 .mono{font-family:var(--titre);font-weight:900;letter-spacing:-.05em;line-height:.8;color:var(--a)}
 .fig .mono{position:absolute;right:4%;top:20%;font-size:112px}.fig .tuile strong{font-size:23px}.fig .tuile{background:url(grain.png) 0 0/160px,linear-gradient(170deg,var(--c) 30%,var(--d) 105%)}
 .fg{padding-bottom:30px}main>header.fg>.mono{position:absolute;right:max(-6px,calc(50vw - 330px));bottom:-26px;font-size:230px;opacity:.28}
-.jourfig{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;text-decoration:none;color:#fff;border-radius:16px;padding:18px 18px 18px 14px;background:url(grain.png) 0 0/160px,linear-gradient(120deg,var(--c),var(--d))}.jourfig .mono{font-size:88px;text-align:center}.jourfig small{font-size:14px;opacity:.9}.jourfig strong{display:block;font:800 26px/1.02 var(--titre);margin:1px 0 6px}.jourfig .une{display:block;font-size:15px;line-height:1.38}
 .gens{background:var(--gris);border-radius:14px;padding:16px;display:grid;gap:7px}.vd{justify-self:start;border-radius:6px;padding:2px 9px;font-size:14px;font-weight:700}.vd.ok{background:var(--okf);color:#075a32}.vd.mo{background:#ffecc0;color:#5a3d00}.vd.ko{background:var(--kof);color:#8f150f}
 .mots10{columns:2;margin:0;padding-left:26px;font-size:19px;font-weight:650;line-height:1.75}
 /* Raisonnement */
@@ -107,3 +106,5 @@ details{background:var(--gris);border-radius:14px;padding:8px 15px}summary{curso
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 @media(max-height:720px){.affiche{aspect-ratio:2.3}.theme{gap:11px}.theme p.acc{font-size:17px}}
 .accueil main>section{position:relative;z-index:1}
+.cote{gap:10px}.cote h2{margin-bottom:4px}
+.cap{background:url(grain.png) 0 0/160px,linear-gradient(120deg,var(--c),color-mix(in srgb,var(--c) 55%,var(--d)));color:#fff;padding:12px 18px}.capn{display:block;font:800 30px/1.05 var(--titre)}.cap .et3 li::before{color:var(--a)}.cap .mut{color:#fff}.cap .res{background:color-mix(in srgb,#fff 14%,transparent);color:#fff}.cap .res small{color:#fff}.cap .res>svg:first-child{background:#fff;color:var(--d)}.cap :focus-visible{outline-color:#fff}
