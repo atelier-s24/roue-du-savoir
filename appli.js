@@ -20,7 +20,7 @@ const semaine = () => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.
 
 /* ---------- Icônes ---------- */
 const I = {
- roue:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>',
+ tirage:'<rect x="3" y="4" width="14" height="16" rx="3.500"/><rect x="6.500" y="8" width="7" height="7" rx="1.500"/><path d="M17 13h3.500V7"/><circle cx="20.500" cy="5" r="1.500"/>',
  rev:'<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 7V4h14v13h-4M7 13.5l2.2 2.2L13.500 11"/>',
  th:'<path d="M4 6h16M4 12h16M4 18h10"/>', oe:'<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>',
  pr:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
@@ -96,9 +96,9 @@ const NIV = [
  {n:"Platine",c:["#3fa7a0","#a8ece4","#22736d"],d:"environ 5 mois",x:{themes:55,heures:45,solides:300,rappel:80,textes:25,test:70}},
  {n:"Diamant",c:["#3d9df0","#bfe3ff","#0d5ea8"],d:"environ 8 mois",x:{themes:72,heures:75,solides:420,rappel:85,textes:40,test:80}},
  {n:"Maître",c:["#c8233f","#ff8d9d","#83102a"],d:"environ 1 an",x:{themes:72,heures:110,solides:500,rappel:88,textes:55,justesse:85,test:85}},
- {n:"Suprême",c:["#0b0d12","#a9d6ff","#000"],d:"plus d'un an et demi",x:{themes:72,heures:200,solides:560,ancres:540,rappel:90,textes:72,justesse:90,test:90,avis:10,clarte:4}}];
+ {n:"Suprême",c:["#ff4b33","#ffc42e","#c4211b"],d:"plus d'un an et demi",x:{themes:72,heures:200,solides:560,ancres:540,rappel:90,textes:72,justesse:90,test:90,avis:10,clarte:4}}];
 const niveau = e => { let i = 0; while (i+1 < NIV.length && Object.entries(NIV[i+1].x).every(([k, v]) => e[k] >= v)) i++; return i; };
-const medaille = (i, c = "med") => { const [a, b, d] = NIV[i].c; return `<svg class="${c}" viewBox="0 0 100 100" role="img" aria-label="Niveau ${NIV[i].n}"><g stroke="#0b0d12" stroke-width="2.500" stroke-linejoin="round"><path fill="${a}" d="M50 5 89 27v46L50 95 11 73V27z"/><path fill="${b}" d="M50 5 89 27 68 39 50 28.500 32 39 11 27z"/><path fill="${d}" d="M11 73 32 61 50 71.500 68 61l21 12-39 22z"/><path fill="${i === 7 ? "#0b0d12" : b}" d="M50 28.500 68 39v22L50 71.500 32 61V39z"/></g>${i === 7 ? '<path fill="#a9d6ff" d="m50 36 4 9.500 10 1-7.600 6.600 2.300 9.900-8.700-5.300-8.700 5.300 2.300-9.900-7.600-6.600 10-1z"/>' : ""}</svg>`; };
+const medaille = (i, c = "med") => { const [a, b, d] = NIV[i].c; return `<svg class="${c}" viewBox="0 0 100 100" role="img" aria-label="Niveau ${NIV[i].n}"><g><path fill="${a}" d="M50 5 89 27v46L50 95 11 73V27z"/><path fill="${b}" d="M50 5 89 27 68 39 50 28.500 32 39 11 27z"/><path fill="${d}" d="M11 73 32 61 50 71.500 68 61l21 12-39 22z"/><path fill="${i === 7 ? "#14052a" : b}" d="M50 28.500 68 39v22L50 71.500 32 61V39z"/><path fill="#fff" opacity=".45" d="M50 28.500 32 39v22l18-32.500z"/></g>${i === 7 ? '<path fill="#ffc42e" d="m50 36 4 9.500 10 1-7.600 6.600 2.300 9.900-8.700-5.300-8.700 5.300 2.300-9.900-7.600-6.600 10-1z"/>' : ""}</svg>`; };
 let vuNiv = null;
 function verifNiveau() { const i = niveau(mesures()); if (vuNiv != null && i > vuNiv) dit(`Nouveau palier : ${NIV[i].n} !`, 5000); vuNiv = i; }
 
@@ -119,43 +119,57 @@ let tAvis; function dit(x, ms = 2800) { $(".avis")?.remove(); const d = document
 const etoile = (k, nom) => `<button class="et" data-a="fav" data-k="${esc(k)}" aria-pressed="${!!S.fav[k]?.on}" aria-label="Favori : ${esc(nom)}">${ic("etoile")}</button>`;
 const barre = (v, max, c = "") => `<div class="barre ${c}"><i style="width:${Math.min(100, max ? 100*v/max : 0)}%"></i></div>`;
 const wiki = s => "https://fr.wikipedia.org/w/index.php?title=Sp%C3%A9cial:Recherche&go=Go&search=" + encodeURIComponent(s);
-const ressource = ([ty, ti, so, u, du]) => `<a class="res" href="${esc(u)}" target="_blank" rel="noopener">${ic(ty)}<span><span class="gras">${esc(ti)}</span><small>${esc(so)}${du ? " · " + esc(du) : ""}</small></span>${ic("va")}</a>`;
+const ressource = ([ty, ti, so, u, du]) => `<a class="res" href="${esc(u)}" target="_blank" rel="noopener">${ic(ty)}<span><span class="gras">${esc(ti)}</span><small>${esc(so)}${du ? ", " + esc(du) : ""}</small></span>${ic("va")}</a>`;
 
 
 /* ---------- Aujourd'hui ---------- */
-let rot = 0, tourne = false, montre = false;
-const COUL = ["#0b0d12","#a9d6ff","#ffffff","#dff0ff"];
-function roue() {
-  const P = (a, r) => [150 + r*Math.sin(a*Math.PI/180), 150 - r*Math.cos(a*Math.PI/180)].map(x => x.toFixed(2)).join(" ");
-  const s = DOM.map(([, n], i) => { const c = COUL[i%4], a = i*30; return `<path d="M150 150 L${P(a,146)} A146 146 0 0 1 ${P(a+30,146)}Z" fill="${c}" stroke="#0b0d12" stroke-width="2.500"/><text transform="rotate(${a+15} 150 150) translate(150 18) rotate(90)" dominant-baseline="central" font-size="15" font-weight="700" fill="${i%4 ? "#0b0d12" : "#fff"}">${n}</text>`; }).join("");
-  return `<div class="roue"><svg class="fl" viewBox="0 0 34 40" aria-hidden="true"><path d="M3 3h28L17 37z" fill="#e02424" stroke="#0b0d12" stroke-width="3" stroke-linejoin="round"/></svg><svg class="d" viewBox="0 0 300 300" style="transform:rotate(${rot}deg)" aria-hidden="true">${s}<circle cx="150" cy="150" r="147" fill="none" stroke="#0b0d12" stroke-width="4"/></svg><button data-a="lance" aria-label="Lancer la roue">Lancer</button></div>`;
-}
+let tourne = false, montre = false;
+const MOSA = melange(DOM.map(d => d[0])).slice(0, 9);
+const tuile = t => `<span class="tuile" style="${monde(t.d)}">${dessin(t.d)}<strong>${esc(t.t)}</strong></span>`;
+const mosaique = () => `<div class="mosa">${MOSA.map(d => `<span style="${monde(d)}">${dessin(d)}</span>`).join("")}</div>`;
+const machine = n => `<div class="mach"><div class="caisse"><div class="vitre"><div class="bande">${mosaique()}</div></div><div class="pied" id="pied"><span>${n}</span><i aria-hidden="true"><b></b><b></b><b></b></i></div></div><button class="lev" id="lev" aria-label="Tirer le levier"><i></i><b></b></button></div>`;
 const restants = () => { const r = T.filter(t => !S.th[t.id]?.fin); return r.length ? r : T; };
 function tirage() { // les domaines les moins explorés sortent un peu plus souvent
   const e = mesures().dom, r = restants().filter(t => t.id !== S.passe.split("|")[1] || restants().length === 1), p = r.map(t => 1/(1+(e[t.d]||0))); let x = Math.random()*p.reduce((a, b) => a+b, 0);
   for (let i = 0; i < r.length; i++) if ((x -= p[i]) <= 0) return r[i]; return r.at(-1);
 }
 function lance() {
-  if (tourne) return; tourne = true; const t = tirage(), i = DOM.findIndex(d => d[0] === t.d), but = -(i*30+15) + (Math.random()*16-8);
-  rot += 360*6 + ((but - rot)%360 + 360)%360; const d = $(".roue .d"), b = $(".roue button"); b.disabled = true; b.textContent = "…"; d.style.transform = `rotate(${rot}deg)`;
-  const calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  setTimeout(() => { tourne = false; montre = true; choisis(t.id); }, calme ? 100 : 4750);
+  if (tourne) return; tourne = true;
+  const t = tirage(), calme = matchMedia("(prefers-reduced-motion:reduce)").matches, b = $(".bande"), bt = $(".btn.tir"), lev = $("#lev");
+  bt.disabled = true; bt.textContent = "Ça tourne…"; $("#pied span").textContent = "Et ton thème est…";
+  lev.classList.remove("ret"); lev.classList.add("bas"); lev.style.setProperty("--p", 1); setTimeout(() => { lev.classList.replace("bas", "ret"); lev.style.setProperty("--p", 0); }, calme ? 0 : 230);
+  // Les tuiles descendent : [une de plus, le thème tiré, ..., l'image de départ]. Deux voisines ne sont jamais du même domaine.
+  const suite = [t]; while (suite.length < 17) { const x = T[Math.floor(Math.random()*T.length)]; if (x.d !== suite.at(-1).d) suite.push(x); }
+  const plus1 = T.find(x => x.d !== t.d), n = suite.length + 2;
+  b.innerHTML = tuile(plus1) + suite.map(tuile).join("") + mosaique(); typo(b);
+  const pos = i => ({transform:`translateY(${-i*100/n}%)`}), fin = () => { tourne = false; montre = true; anime(() => choisis(t.id)); };
+  b.style.transform = pos(1).transform;
+  if (calme) return setTimeout(fin, 700);
+  const an = b.animate([{...pos(n-1), easing:"cubic-bezier(.16,.62,.22,1)"}, {...pos(.93), offset:.9, easing:"ease-in-out"}, pos(1)], {duration:3300, delay:170, fill:"backwards"});
+  an.onfinish = () => setTimeout(fin, 420);
 }
-function choisis(id) { S.cur = id; const h = th(id); if (h.fin) { h.e = 0; h.av = h.ap = null; h.bis = true; } touche(id); rendu(); if (montre) $("#tire")?.scrollIntoView({behavior:"smooth", block:"center"}); }
+const anime = f => document.startViewTransition && !document.hidden ? document.startViewTransition(f) : f();
+// Le levier se tire au doigt, ou se touche simplement.
+let tire = null;
+document.addEventListener("pointerdown", e => { const l = e.target.closest("#lev"); if (!l || tourne) return; tire = {l, y:e.clientY, p:0}; l.classList.remove("ret", "bas"); l.setPointerCapture(e.pointerId); });
+document.addEventListener("pointermove", e => { if (tire) { tire.p = Math.max(0, Math.min(1, (e.clientY - tire.y)/150)); tire.l.style.setProperty("--p", tire.p); } });
+for (const ev of ["pointerup","pointercancel"]) document.addEventListener(ev, e => { if (!tire) return; const {l, p} = tire; tire = null; if (ev === "pointerup" && (p > .5 || p < .06)) lance(); else { l.classList.add("ret"); l.style.setProperty("--p", 0); } });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.id === "lev") { e.preventDefault(); lance(); } });
+function choisis(id) { S.cur = id; const h = th(id); if (h.fin) { h.e = 0; h.av = h.ap = null; h.bis = true; } touche(id); rendu(); if (montre) scrollTo(0, 0); }
 function vJour() {
   const j = jour(), mi = S.min[j]||0, l = semaine(), sem = [...Array(7)].map((_, i) => plus(i, l)), nd = dues().length, t = S.cur && PAR[S.cur], jok = S.joker !== l, ns = sem.filter(d => (S.min[d]||0) >= 5).length;
-  const tete = `<header><div class="rang entre"><h1>${t ? "Ton thème" : "Quel thème aujourd'hui ?"}</h1></div><div class="rang entre"><div class="sem" role="img" aria-label="${pl(ns,"jour")} d'étude cette semaine">${sem.map((d, i) => `<i class="${(S.min[d]||0) >= 5 ? "f" : d === j ? "j" : ""}">${JOURS[i]}</i>`).join("")}</div><span class="gras">${nb(mi)} / ${S.budget} min</span></div></header>`;
+  const bande = `<div class="rang entre"><div class="sem" role="img" aria-label="${pl(ns,"jour")} d'étude cette semaine">${sem.map((d, i) => `<i class="${(S.min[d]||0) >= 5 ? "f" : d === j ? "j" : ""}">${JOURS[i]}</i>`).join("")}</div><span class="gras">${nb(mi)} / ${S.budget} min</span></div>`;
   const inst = iphone && !installee ? `<section class="bloc"><h3>Installe l'appli d'abord</h3><p>Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Ouvre-la ensuite depuis son icône : tes progrès y seront gardés à part de Safari.</p></section>` : "";
   const vieux = mesures().themes >= 3 && (!S.sauv || ecart(S.sauv, j) >= 14) ? `<section class="bloc"><p>Pense à sauvegarder tes progrès : ils n'existent que dans ce téléphone.</p><button class="btn s" data-a="exporte">Sauvegarder</button></section>` : "";
-  const debut = !S.tests.length ? `<section class="bloc ciel"><h3>Mesure ton point de départ</h3><p>24 questions, environ 6 minutes. Sans ce test, tu ne pourras pas voir ta progression.</p><a class="btn p" href="#test">Faire le test</a></section>` : S.tests.length && ecart(jour(new Date(S.tests.at(-1).t)), j) >= 30 ? `<section class="bloc ciel"><h3>Ton test du mois est prêt</h3><p>24 nouvelles questions pour comparer avec la dernière fois.</p><a class="btn p" href="#test">Faire le test</a></section>` : "";
-  const rev = nd ? `<a class="res ciel" href="#revisions">${ic("rev")}<span><span class="gras">${pl(nd,"carte")} à revoir</span><small>Commence par là : ${Math.max(1, Math.round(Math.min(nd,20)*.25))} min</small></span>${ic("va")}</a>` : "";
+  const debut = !S.tests.length ? `<section class="bloc"><h3>Mesure ton point de départ</h3><p>24 questions, environ 6 minutes. Sans ce test, tu ne pourras pas voir ta progression.</p><a class="btn p" href="#test">Faire le test</a></section>` : S.tests.length && ecart(jour(new Date(S.tests.at(-1).t)), j) >= 30 ? `<section class="bloc"><h3>Ton test du mois est prêt</h3><p>24 nouvelles questions pour comparer avec la dernière fois.</p><a class="btn p" href="#test">Faire le test</a></section>` : "";
+  const rev = nd ? `<a class="res" href="#revisions">${ic("rev")}<span><span class="gras">${pl(nd,"carte")} à revoir</span><small>Commence par là : ${Math.max(1, Math.round(Math.min(nd,20)*.25))} min</small></span>${ic("va")}</a>` : "";
   if (t) {
     const h = th(t.id), long = t.min > S.budget + 10;
-    return tete + inst + rev + `<section class="bloc ${montre ? "tire" : ""}" id="tire"><div class="rang entre"><span class="puce">${DN[t.d]}</span>${etoile(t.id, t.t)}</div><p class="gras" style="color:var(--fort)">${FORM[t.f]}</p><h2>${esc(t.t)}</h2><p>${esc(t.acc)}</p><p class="pt mut">Environ ${t.min} min${long ? `. C'est plus que tes ${S.budget} min : étale-le sur plusieurs jours, ta place est gardée.` : "."}</p><a class="btn p l" href="#t-${t.id}">${h.e ? "Continuer" : "Commencer"}</a></section>` + (S.passe.split("|")[0] !== j ? `<button class="lien" data-a="passe">Remettre ce thème dans la roue (1 fois par jour)</button>` : "") + debut + vieux;
+    return `<header>${bande}</header><section class="theme" id="tire"><div class="affiche">${dessin(t.d)}</div><div class="rang entre"><span class="puce">${DN[t.d]}</span>${etoile(t.id, t.t)}</div><h1>${esc(t.t)}</h1><p class="acc">${esc(t.acc)}</p><p class="gras">${FORM[t.f]}, environ ${t.min} min.${long ? ` C'est plus que tes ${S.budget} min : étale-le sur plusieurs jours, ta place est gardée.` : ""}</p><a class="btn p l" href="#t-${t.id}">${h.e ? "Continuer" : "Commencer"}</a>${S.passe.split("|")[0] !== j ? `<button class="lien" data-a="passe">Remettre ce thème dans la machine (1 fois par jour)</button>` : ""}</section>` + rev + inst + debut + vieux;
   }
   const fait = T.filter(x => S.th[x.id]?.fin === j);
-  return tete + inst + rev + (S.tests.length ? "" : debut) + `<section>${fait.length ? `<p class="bloc ciel"><span class="gras">Séance terminée : ${esc(fait.map(x => x.t).join(", "))}.</span> Tu peux t'arrêter là, ou relancer la roue.</p>` : ""}${roue()}<p class="mut" style="text-align:center">${restants().length === T.length && T.every(x => S.th[x.id]?.fin) ? "Tous les thèmes sont faits. La roue repart pour un deuxième tour." : `${pl(T.filter(x => !S.th[x.id]?.fin).length, "thème")} encore dans la roue`}</p>
-  <button class="btn l" data-a="joker" ${jok ? "" : "disabled"}>${jok ? "Utiliser mon joker et choisir" : "Joker utilisé, le prochain arrive lundi"}</button></section>` + (S.tests.length ? debut : "") + vieux;
+  const nr = T.filter(x => !S.th[x.id]?.fin).length;
+  return `<header>${bande}<h1>${fait.length ? "Encore un ?" : "Tire ton thème du jour"}</h1></header>${fait.length ? `<p><span class="gras">Séance terminée : ${esc(fait.map(x => x.t).join(", "))}.</span> Tu peux t'arrêter là, ou refaire un tirage.</p>` : ""}${machine(nr ? `${pl(nr, "thème")} à découvrir` : "Deuxième tour")}<section><button class="btn tir l" data-a="lance">Tirer la roulette</button><button class="lien" data-a="joker" ${jok ? "" : "disabled"}>${jok ? "Choisir moi-même avec mon joker" : "Joker utilisé, le prochain arrive lundi"}</button></section>` + rev + inst + debut + vieux;
 }
 
 /* ---------- Séance ---------- */
@@ -164,9 +178,9 @@ let q = null; // quiz en cours : {id, i, ordre, choix, vu}
 function vTheme(id) {
   const t = PAR[id]; if (!t) return `<p>Ce thème n'existe pas.</p>`;
   const h = S.th[id] || {e:0}, cur = S.cur === id, e = cur ? h.e : -1;
-  const tete = `<header><div class="rang entre"><a class="lien" href="${cur ? "#aujourdhui" : "#themes"}">Retour</a>${etoile(id, t.t)}</div><p class="gras" style="color:var(--fort)">${DN[t.d]} · ${FORM[t.f]}</p><h1>${esc(t.t)}</h1>${cur && e < 5 ? `<div class="pas" role="img" aria-label="Étape ${e+1} sur 5">${PAS.map((_, i) => `<i class="${i < e ? "f" : i === e ? "c" : ""}"></i>`).join("")}</div><p class="pt gras">${e+1}. ${PAS[e]}</p>` : ""}</header>`;
+  const tete = `<header><div class="rang entre"><a class="lien" href="${cur ? "#aujourdhui" : "#themes"}">Retour</a>${etoile(id, t.t)}</div><p class="gras">${DN[t.d]}</p><h1>${esc(t.t)}</h1>${cur && e < 5 ? `<div class="pas" role="img" aria-label="Étape ${e+1} sur 5">${PAS.map((_, i) => `<i class="${i < e ? "f" : i === e ? "c" : ""}"></i>`).join("")}</div><p class="pt gras">${e+1}. ${PAS[e]}</p>` : ""}${e > 0 ? "" : dessin(t.d)}</header>`;
   if (!cur) { // fiche libre
-    if (!h.fin) return tete + `<p>${esc(t.acc)}</p><p class="bloc ciel">Ce thème est encore dans la roue. Attends qu'il sorte, ou prends-le avec ton joker de la semaine.</p><button class="btn p" data-a="prend" data-k="${id}" ${S.joker === semaine() ? "disabled" : ""}>${S.joker === semaine() ? "Joker déjà utilisé cette semaine" : "Prendre ce thème avec mon joker"}</button>${oeuvresDe(t)}`;
+    if (!h.fin) return tete + `<p>${esc(t.acc)}</p><p class="bloc ciel">Ce thème est encore dans la machine. Attends qu'il sorte, ou prends-le avec ton joker de la semaine.</p><button class="btn p" data-a="prend" data-k="${id}" ${S.joker === semaine() ? "disabled" : ""}>${S.joker === semaine() ? "Joker déjà utilisé cette semaine" : "Prendre ce thème avec mon joker"}</button>${oeuvresDe(t)}`;
     return tete + bilan(t, h) + leçon(t) + res(t) + oeuvresDe(t) + `<section><h2>Ce que tu avais écrit</h2><p class="pre">${esc(h.txt || "Rien pour l'instant.")}</p>${h.deb ? `<p class="pre">${esc(h.deb)}</p>` : ""}</section><button class="btn" data-a="refaire" data-k="${id}">Refaire la séance</button>`;
   }
   if (e === 0) { q = q?.id === id && q.m === "av" ? q : {id, m:"av", i:0, r:[], c:melange([1,2,3])}; const x = t.q[q.i];
@@ -203,7 +217,7 @@ const oeuvresDe = t => `<section><h2>Pour aller plus loin</h2>${t.l.map(o => oeu
 const NV = ["","Facile","Moyen","Exigeant"];
 function oeuvre([g, ti, au, no, ni], t) {
   const k = g + ":" + ti, s = S.oeu[k] || {}, u = lienOeuvre(g, ti, au), lib = /[Gg]ratuit/.test(no);
-  return `<details><summary><span>${esc(ti)}<span class="mut pt" style="display:block;font-weight:500">${g === "film" ? "Film" : "Livre"} · ${esc(au)} · ${NV[ni]}${s.vu ? " · " + (g === "film" ? "vu" : "lu") + (s.no ? ` ${s.no}/5` : "") : ""}</span></span></summary><p>${esc(no)}</p><div class="rang"><a class="btn s" href="${u.avis}" target="_blank" rel="noopener">Avis des gens</a>${lib ? `<a class="btn s" href="${u.gratuit}" target="_blank" rel="noopener">Lire gratuitement</a>` : ""}<a class="btn s" href="${u.ou}" target="_blank" rel="noopener">${g === "film" ? "Où le voir" : "Trouver en bibliothèque"}</a></div><div class="rang"><button class="btn s ${s.vu ? "p" : ""}" data-a="vu" data-k="${esc(k)}" aria-pressed="${!!s.vu}">${g === "film" ? "Je l'ai vu" : "Je l'ai lu"}</button>${s.vu ? [1,2,3,4,5].map(n => `<button class="btn s ${s.no === n ? "b" : ""}" data-a="noteo" data-k="${esc(k)}" data-n="${n}" aria-label="Ma note : ${n} sur 5">${n}</button>`).join("") : ""}${etoile(k, ti)}</div></details>`;
+  return `<details style="${monde(t.d)}"><summary><span class="couv ${g}">${dessin(t.d)}</span><span>${esc(ti)}<span class="mut pt" style="display:block;font-weight:500">${g === "film" ? "Film" : "Livre"} de ${esc(au)}. ${NV[ni]}${s.vu ? ", " + (g === "film" ? "vu" : "lu") + (s.no ? ` ${s.no}/5` : "") : ""}</span></span></summary><p>${esc(no)}</p><div class="rang"><a class="btn s" href="${u.avis}" target="_blank" rel="noopener">Avis des gens</a>${lib ? `<a class="btn s" href="${u.gratuit}" target="_blank" rel="noopener">Lire gratuitement</a>` : ""}<a class="btn s" href="${u.ou}" target="_blank" rel="noopener">${g === "film" ? "Où le voir" : "Trouver en bibliothèque"}</a></div><div class="rang"><button class="btn s ${s.vu ? "p" : ""}" data-a="vu" data-k="${esc(k)}" aria-pressed="${!!s.vu}">${g === "film" ? "Je l'ai vu" : "Je l'ai lu"}</button>${s.vu ? [1,2,3,4,5].map(n => `<button class="btn s ${s.no === n ? "b" : ""}" data-a="noteo" data-k="${esc(k)}" data-n="${n}" aria-label="Ma note : ${n} sur 5">${n}</button>`).join("") : ""}${etoile(k, ti)}</div></details>`;
 }
 /* Jeu des 3 portes */
 let mo = {tr:0, ch:null, ou:null, fin:false, st:[0,0,0,0]};
@@ -220,7 +234,7 @@ function vRev() {
   const d = dues(), n = Object.keys(S.cartes).length;
   if (!rv) {
     const pr = Object.values(S.cartes).map(c => c.d).sort()[0];
-    return `<header><h1>Révisions</h1><p class="mut">Chaque carte revient après 1, 3, 7, 16, 35, 75 jours… juste avant que tu l'oublies.</p></header>` + (d.length ? `<section class="bloc ciel"><p class="num" style="font-size:52px;font-weight:800">${d.length}</p><p>${d.length > 1 ? "cartes à revoir" : "carte à revoir"} aujourd'hui${d.length > 20 ? ". On en prend 20 à la fois." : "."}</p><button class="btn p l" data-a="revoir">Commencer</button></section>` : `<section class="bloc"><h2>${n ? "Rien à revoir aujourd'hui" : "Pas encore de cartes"}</h2><p>${n ? `Prochaine carte : ${dateFr(pr)}.` : "Termine un premier thème : ses questions et ses mots arriveront ici dès le lendemain."}</p><a class="btn" href="#aujourdhui">Aller à la roue</a></section>`) + (n ? `<section><h2>Tes ${n} cartes</h2>${[["Nouvelles ou à consolider",0,2],["En bonne voie",3,3],["Solides",4,4],["Ancrées",5,9]].map(([l, a, b]) => { const x = Object.values(S.cartes).filter(c => c.r >= a && c.r <= b).length; return `<div class="cond"><div><span>${l}</span><span class="gras">${x}</span></div>${barre(x, n, a > 3 ? "v" : "")}</div>`; }).join("")}</section>` : "");
+    return `<header class="im">${dessin("cer")}<h1>Révisions</h1><p class="mut">Chaque carte revient après 1, 3, 7, 16, 35, 75 jours… juste avant que tu l'oublies.</p></header>` + (d.length ? `<section class="bloc ciel"><p class="num" style="font-size:76px;font-weight:850">${d.length}</p><p>${d.length > 1 ? "cartes à revoir" : "carte à revoir"} aujourd'hui${d.length > 20 ? ". On en prend 20 à la fois." : "."}</p><button class="btn p l" data-a="revoir">Commencer</button></section>` : `<section class="bloc"><h2>${n ? "Rien à revoir aujourd'hui" : "Pas encore de cartes"}</h2><p>${n ? `Prochaine carte : ${dateFr(pr)}.` : "Termine un premier thème : ses questions et ses mots arriveront ici dès le lendemain."}</p><a class="btn" href="#aujourdhui">Aller au tirage</a></section>`) + (n ? `<section><h2>Tes ${n} cartes</h2>${[["Nouvelles ou à consolider",0,2],["En bonne voie",3,3],["Solides",4,4],["Ancrées",5,9]].map(([l, a, b]) => { const x = Object.values(S.cartes).filter(c => c.r >= a && c.r <= b).length; return `<div class="cond"><div><span>${l}</span><span class="gras">${x}</span></div>${barre(x, n, a > 3 ? "v" : "")}</div>`; }).join("")}</section>` : "");
   }
   const k = rv.l[rv.i], c = k && carte(k);
   if (!c) return `<header><h1>Révision terminée</h1></header><section class="bloc ciel"><p class="num" style="font-size:46px;font-weight:800">${rv.ok} / ${rv.l.length}</p><p>${rv.ok === rv.l.length ? "Tout retrouvé. Ces cartes reviendront plus tard." : "Les cartes ratées reviennent demain. Se tromper puis corriger fait progresser."}</p></section><a class="btn p l" href="#aujourdhui" data-a="finrev">Continuer</a>`;
@@ -234,12 +248,14 @@ function rnote(ok, sur) { rv.b = ok; rv.sur = sur; }
 function rsuite() { const k = rv.l[rv.i]; note(k, rv.b, rv.sur); if (rv.b) rv.ok++; Object.assign(rv, {i:rv.i+1, c:null, vu:false, s:null, b:null, sur:null, e:""}); garde(); verifNiveau(); rendu(); }
 
 /* ---------- Test de niveau : 9 séries de 24 questions différentes ---------- */
+// Un thème de chaque domaine à tour de rôle : la liste change de couleur à chaque ligne.
+const ROND = [0,1,2,3,4,5].flatMap(i => DOM.map(([d]) => T.filter(t => t.d === d)[i]));
 const serie = f => DOM.flatMap(([d]) => { const x = T.filter(t => t.d === d), l = []; for (let i = 0; i < 18; i++) l.push([x[i%6].id, Math.floor(i/6)]); return [l[2*f], l[2*f+1]]; });
 function vTest() {
   const e = S.te;
-  if (!e) { const d = S.tests.at(-1); return `<header><a class="lien" href="#profil">Retour</a><h1>Test de niveau</h1></header><section class="bloc ciel"><p>24 questions, 2 par domaine, environ 6 minutes. Chaque test utilise des questions différentes, pour ne pas mesurer seulement ta mémoire du test précédent.</p><p class="gras">Ne cherche rien et ne devine pas : choisis « Je ne sais pas » si c'est le cas.</p><button class="btn p l" data-a="test">Commencer</button></section>${d ? `<p>Dernier résultat : ${d.ok} sur 24, le ${dateFr(jour(new Date(d.t)))}. Refais-le environ tous les 30 jours.</p>` : ""}`; }
+  if (!e) { const d = S.tests.at(-1); return `<header class="im">${dessin("esp")}<a class="lien" href="#profil">Retour</a><h1>Test de niveau</h1></header><section class="bloc ciel"><p>24 questions, 2 par domaine, environ 6 minutes. Chaque test utilise des questions différentes, pour ne pas mesurer seulement ta mémoire du test précédent.</p><p class="gras">Ne cherche rien et ne devine pas : choisis « Je ne sais pas » si c'est le cas.</p><button class="btn p l" data-a="test">Commencer</button></section>${d ? `<p>Dernier résultat : ${d.ok} sur 24, le ${dateFr(jour(new Date(d.t)))}. Refais-le environ tous les 30 jours.</p>` : ""}`; }
   const l = serie(e.f), i = e.r.length;
-  if (i >= 24) { const d = S.tests.at(-1), a = S.tests[0]; return `<header><h1>${d.ok} sur 24</h1><p>${S.tests.length > 1 ? `Ton premier test : ${a.ok} sur 24. Écart : ${d.ok-a.ok >= 0 ? "+" : ""}${d.ok-a.ok}.` : "C'est ton point de départ. Un score bas est normal : ces questions couvrent tout ce que tu vas apprendre."}</p></header><section><h2>Par domaine</h2>${DOM.map(([k, n]) => `<div class="dom"><span>${n}</span>${barre(d.d[k]||0, 2)}<span class="gras">${d.d[k]||0} / 2</span></div>`).join("")}</section><p class="mut">Les corrections ne sont pas affichées : tu verras ces questions dans les thèmes.</p><a class="btn p l" href="#aujourdhui" data-a="fintest">Continuer</a>`; }
+  if (i >= 24) { const d = S.tests.at(-1), a = S.tests[0]; return `<header><h1>${d.ok} sur 24</h1><p>${S.tests.length > 1 ? `Ton premier test : ${a.ok} sur 24. Écart : ${d.ok-a.ok >= 0 ? "+" : ""}${d.ok-a.ok}.` : "C'est ton point de départ. Un score bas est normal : ces questions couvrent tout ce que tu vas apprendre."}</p></header><section><h2>Par domaine</h2>${DOM.map(([k, n]) => `<div class="dom" style="${monde(k)}"><span>${n}</span>${barre(d.d[k]||0, 2)}<span class="gras">${d.d[k]||0} / 2</span></div>`).join("")}</section><p class="mut">Les corrections ne sont pas affichées : tu verras ces questions dans les thèmes.</p><a class="btn p l" href="#aujourdhui" data-a="fintest">Continuer</a>`; }
   const [id, n] = l[i], x = PAR[id].q[n]; e.c ||= melange([1,2,3]);
   return `<header><div class="rang entre"><span class="puce">${DN[PAR[id].d]}</span><span class="gras">${i+1} / 24</span></div>${barre(i, 24)}</header><section><h2>${esc(x[0])}</h2><div class="ch">${e.c.map(c => `<button data-a="trep" data-k="${c}">${esc(x[c])}</button>`).join("")}<button data-a="trep" data-k="0">Je ne sais pas</button></div></section>`;
 }
@@ -248,36 +264,36 @@ function vTest() {
 let fT = "tous", cT = "", fO = "tous", cO = "", choix = false;
 const filtres = (a, l, v) => `<div class="filtres" role="group" aria-label="Filtres">${l.map(([k, n]) => `<button data-a="${a}" data-k="${k}" aria-pressed="${v === k}">${n}</button>`).join("")}</div>`;
 function listeT() {
-  const c = plat(cT), l = T.filter(t => (fT === "tous" || fT === "faits" && S.th[t.id]?.fin || fT === "reste" && !S.th[t.id]?.fin || fT === "fav" && S.fav[t.id]?.on || t.d === fT) && (!c || plat(t.t + t.acc + DN[t.d] + t.v.map(v => v[0]).join("")).includes(c)));
-  return l.length ? l.map(t => `<div class="item">${choix ? `<button class="t" data-a="prend" data-k="${t.id}">` : `<a href="#t-${t.id}">`}<span class="gras">${esc(t.t)}</span><span class="mut pt" style="display:block">${DN[t.d]} · ${FORM[t.f]} · ${t.min} min${S.th[t.id]?.fin ? " · fait" : ""}</span>${choix ? "</button>" : "</a>"}${etoile(t.id, t.t)}</div>`).join("") : `<p class="mut" style="padding:16px 0">Aucun thème ici. ${fT === "fav" ? "Touche l'étoile d'un thème pour l'ajouter." : ""}</p>`;
+  const c = plat(cT), l = ROND.filter(t => (fT === "tous" || fT === "faits" && S.th[t.id]?.fin || fT === "reste" && !S.th[t.id]?.fin || fT === "fav" && S.fav[t.id]?.on || t.d === fT) && (!c || plat(t.t + t.acc + DN[t.d] + t.v.map(v => v[0]).join("")).includes(c)));
+  return l.length ? l.map(t => { const x = `class="tuile" style="${monde(t.d)}"`, y = `${dessin(t.d)}<strong>${esc(t.t)}</strong><small>${FORM[t.f]}, ${t.min} min</small>`; return `<div class="carte" style="${monde(t.d)}">${choix ? `<button ${x} data-a="prend" data-k="${t.id}">${y}</button>` : `<a ${x} href="#t-${t.id}">${y}</a>`}${etoile(t.id, t.t)}${S.th[t.id]?.fin ? '<span class="fait">Fait</span>' : ""}</div>`; }).join("") : `<p>Aucun thème ici. ${fT === "fav" ? "Touche l'étoile d'un thème pour l'ajouter." : ""}</p>`;
 }
-const vThemes = () => `<header><h1>${choix ? "Choisis ton thème" : `${T.length} thèmes`}</h1><p class="mut">${choix ? "Ton joker est utilisé quand tu touches un thème." : `${pl(mesures().themes,"terminé")}. Touche l'étoile pour garder un favori.`}</p><input type="search" id="cT" value="${esc(cT)}" placeholder="Chercher un thème ou un mot" aria-label="Chercher un thème"></header>${filtres("fT", [["tous","Tous"],["reste","À faire"],["faits","Faits"],["fav","Favoris"], ...DOM], fT)}<div class="liste" id="lT">${listeT()}</div>`;
-const OE = []; { const vus = new Set(); for (const t of T) for (const o of t.l) { const k = o[0]+o[1]; if (!vus.has(k)) { vus.add(k); OE.push([o, t]); } } }
+const vThemes = () => `<header><h1>${choix ? "Choisis ton thème" : `${T.length} thèmes`}</h1><p class="mut">${choix ? "Ton joker est utilisé quand tu touches un thème." : `${pl(mesures().themes,"terminé")}. Touche l'étoile pour garder un favori.`}</p><input type="search" id="cT" value="${esc(cT)}" placeholder="Chercher un thème ou un mot" aria-label="Chercher un thème"></header>${filtres("fT", [["tous","Tous"],["reste","À faire"],["faits","Faits"],["fav","Favoris"], ...DOM], fT)}<div class="liste grille" id="lT">${listeT()}</div>`;
+const OE = []; { const vus = new Set(); for (const t of ROND) for (const o of t.l) { const k = o[0]+o[1]; if (!vus.has(k)) { vus.add(k); OE.push([o, t]); } } }
 function listeO() {
   const c = plat(cO), l = OE.filter(([o, t]) => { const k = o[0]+":"+o[1]; return (fO === "tous" || fO === o[0] || fO === "n"+o[4] || fO === "lib" && /[Gg]ratuit/.test(o[3]) || fO === "fav" && S.fav[k]?.on || fO === "vu" && S.oeu[k]?.vu) && (!c || plat(o[1]+o[2]+DN[t.d]).includes(c)); });
   return l.length ? l.map(([o, t]) => oeuvre(o, t)).join("") : `<p class="mut" style="padding:16px 0">Aucune œuvre ici.</p>`;
 }
-const vOeuvres = () => `<header><h1>${OE.length} œuvres à connaître</h1><p class="mut">Commence par « Facile ». « Avis des gens » ouvre les critiques de SensCritique.</p><input type="search" id="cO" value="${esc(cO)}" placeholder="Titre ou auteur" aria-label="Chercher une œuvre"></header>${filtres("fO", [["tous","Tout"],["n1","Facile"],["livre","Livres"],["film","Films"],["lib","Gratuits"],["fav","Favoris"],["vu","Lus et vus"],["n2","Moyen"],["n3","Exigeant"]], fO)}<div class="liste" style="border-top:0" id="lO">${listeO()}</div>`;
+const vOeuvres = () => `<header><h1>${OE.length} œuvres à connaître</h1><p class="mut">Commence par « Facile ». « Avis des gens » ouvre les critiques de SensCritique.</p><input type="search" id="cO" value="${esc(cO)}" placeholder="Titre ou auteur" aria-label="Chercher une œuvre"></header>${filtres("fO", [["tous","Tout"],["n1","Facile"],["livre","Livres"],["film","Films"],["lib","Gratuits"],["fav","Favoris"],["vu","Lus et vus"],["n2","Moyen"],["n3","Exigeant"]], fO)}<div class="liste" id="lO">${listeO()}</div>`;
 
 /* ---------- Profil ---------- */
 function courbe() {
   const t = S.tests; if (!t.length) return `<p>Aucun test pour l'instant. <a href="#test">Faire le premier</a>, en 6 minutes.</p>`;
   const W = 340, H = 150, x = i => t.length === 1 ? W/2 : 24 + i*(W-48)/(t.length-1), y = v => H-26 - v/24*(H-56);
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px" role="img" aria-label="Scores des tests : ${t.map(z => z.ok + " sur 24").join(", ")}"><path d="M10 ${y(0)}H${W-10}" stroke="#d9dde3" stroke-width="1.500"/><polyline points="${t.map((z, i) => x(i)+","+y(z.ok)).join(" ")}" fill="none" stroke="#0b0d12" stroke-width="3" stroke-linejoin="round"/>${t.map((z, i) => `<circle cx="${x(i)}" cy="${y(z.ok)}" r="6" fill="#a9d6ff" stroke="#0b0d12" stroke-width="2.500"/>${t.length < 7 || i === 0 || i === t.length-1 ? `<text x="${x(i)}" y="${y(z.ok)-13}" text-anchor="middle" font-size="15" font-weight="700">${z.ok}</text><text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="13" fill="#565d68">${dateFr(jour(new Date(z.t)))}</text>` : ""}`).join("")}</svg><p class="pt mut">Bonnes réponses sur 24, avec des questions différentes à chaque test.</p>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px" role="img" aria-label="Scores des tests : ${t.map(z => z.ok + " sur 24").join(", ")}"><path d="M10 ${y(0)}H${W-10}" stroke="#e6deed" stroke-width="1.500"/><polyline points="${t.map((z, i) => x(i)+","+y(z.ok)).join(" ")}" fill="none" stroke="#2b1045" stroke-width="4" stroke-linejoin="round"/>${t.map((z, i) => `<circle cx="${x(i)}" cy="${y(z.ok)}" r="6" fill="#ff4b33" stroke="#2b1045" stroke-width="3"/>${t.length < 7 || i === 0 || i === t.length-1 ? `<text x="${x(i)}" y="${y(z.ok)-13}" text-anchor="middle" font-size="15" font-weight="700">${z.ok}</text><text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="13" fill="#665673">${dateFr(jour(new Date(z.t)))}</text>` : ""}`).join("")}</svg><p class="pt mut">Bonnes réponses sur 24, avec des questions différentes à chaque test.</p>`;
 }
 let razP = false;
 function vProfil() {
   const e = mesures(), i = niveau(e), s = NIV[i+1], a = S.tests[0], d = S.tests.at(-1);
   const cd = s ? Object.entries(s.x).map(([k, v]) => { const ok = e[k] >= v, u = NOM[k][1], dc = k === "clarte" || k === "heures" ? 1 : 0; return `<div class="cond"><div><span>${NOM[k][0]}</span><span class="gras" style="white-space:nowrap;flex:none;${ok ? "color:var(--ok)" : ""}">${nb(Math.floor(e[k]*10)/10, dc)} / ${v}${u}</span></div>${barre(e[k], v, ok ? "v" : "")}</div>`; }).join("") : "";
   const verdict = !d ? "Pas encore mesurable : fais ton test de départ." : S.tests.length < 2 ? "Trop tôt pour le dire. Il faut un deuxième test, dans environ 30 jours." : d.ok-a.ok >= 5 ? `Tes connaissances ont nettement progressé : ${a.ok} puis ${d.ok} sur 24.` : d.ok > a.ok ? `Léger mieux : ${a.ok} puis ${d.ok} sur 24. Un écart de moins de 5 points peut encore venir du hasard.` : `Pas de progrès mesuré pour l'instant : ${a.ok} puis ${d.ok} sur 24. Mise sur les révisions.`;
-  return `<header class="niv">${medaille(i)}<div><p class="mut">Ton niveau</p><h1>${NIV[i].n}</h1><p>${pl(e.themes,"thème")}, ${nb(e.heures,1)} h d'étude</p></div></header>
+  return `<header class="niv">${medaille(i)}<div><h1>${NIV[i].n}</h1><p>${pl(e.themes,"thème")}, ${nb(e.heures,1)} h d'étude</p></div></header>
   <div class="rampe">${NIV.map((z, n) => `<div class="${n <= i ? "a" : ""}">${medaille(n,"")}<span>${z.n}</span></div>`).join("")}</div>
   ${s ? `<section class="bloc"><h2>Pour passer ${s.n}</h2><p class="mut pt">Il faut remplir toutes les conditions. À 20 min par jour : ${s.d} depuis le début (estimation).</p>${cd}</section>` : `<section class="bloc ciel"><h2>Palier suprême atteint</h2><p>Garde-le : si tu oublies, tes savoirs solides baissent et le niveau aussi.</p></section>`}
   <section><h2>Suis-je plus intelligent ?</h2><p class="gras">${verdict}</p>${courbe()}<a class="btn" href="#test">${d ? "Refaire un test" : "Faire le test"}</a>
   <p>Cette appli mesure ce que tu sais, ce que tu retiens, ta clarté et si tu juges bien ce que tu sais. Elle ne mesure pas ton QI : aucun chiffre ici ne le prétend.</p></section>
   <section><h2>Tes chiffres</h2><div class="tuiles"><div><span class="num">${e.n ? nb(100*e.k/e.n) + " %" : "–"}</span>retenu après 7 jours ou plus${e.n && e.n < 20 ? ` (${e.n} réponses, encore fragile)` : ""}</div><div><span class="num">${e.solides}</span>savoirs solides sur ${TOTAL}</div><div><span class="num">${e.sn ? nb(100*(Object.values(S.cartes).reduce((x, c) => x+c.s[1], 0))/e.sn) + " %" : "–"}</span>de justesse quand tu te dis sûr</div><div><span class="num">${e.avis ? nb(e.clarte,1) : "–"}</span>${e.avis ? `clarté sur 5, selon ${pl(e.avis,"proche")}` : "aucun avis de proche"}</div></div>
   <div class="cond"><div><span>Équivalent d'une année de collège (environ 900 h de cours)</span><span class="gras" style="white-space:nowrap;flex:none">${nb(e.heures/9,1)} %</span></div>${barre(e.heures, 900)}</div></section>
-  <section><h2>Domaine par domaine</h2>${DOM.map(([k, n]) => `<div class="dom"><span>${n}</span>${barre(e.dom[k]||0, 6)}<span class="gras">${e.dom[k]||0} / 6</span></div>`).join("")}</section>
+  <section><h2>Domaine par domaine</h2>${DOM.map(([k, n]) => `<div class="dom" style="${monde(k)}"><span>${n}</span>${barre(e.dom[k]||0, 6)}<span class="gras">${e.dom[k]||0} / 6</span></div>`).join("")}</section>
   <a class="res" href="#science">${ic("oe")}<span><span class="gras">Ce qui rend vraiment plus intelligent</span><small>Les études, et comment l'appli les utilise</small></span>${ic("va")}</a>
   <section><h2>Réglages</h2><p>Temps par jour</p><div class="filtres" style="margin:0;padding:0" role="group" aria-label="Temps par jour">${[10,15,20,30].map(n => `<button data-a="budget" data-k="${n}" aria-pressed="${S.budget === n}">${n} min</button>`).join("")}</div>
   <p>Tes progrès restent dans ce téléphone : personne d'autre ne les voit. ${S.sauv ? `Dernière sauvegarde : ${dateFr(S.sauv)}.` : "Aucune sauvegarde pour l'instant."}</p><div class="rang"><button class="btn s b" data-a="exporte">Sauvegarder dans un fichier</button><label class="btn s">Reprendre un fichier<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><button class="lien" style="color:var(--ko)" data-a="raz">${razP ? "Toucher encore pour tout effacer" : "Tout remettre à zéro"}</button></section>`;
@@ -300,10 +316,15 @@ const colle = async x => { try { await navigator.clipboard.writeText(x); return 
 // Typographie française : espaces insécables et apostrophes courbes.
 function typo(z) { const w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (n.parentNode.nodeName === "TEXTAREA") continue; const x = n.data.replace(/ ([:;!?»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\p{L})'/gu, "$1’"); if (x !== n.data) n.data = x; } }
 const route = () => decodeURIComponent(location.hash.slice(1)) || "aujourdhui";
-const ONG = [["aujourdhui","Aujourd'hui","roue"],["revisions","Révisions","rev"],["themes","Thèmes","th"],["oeuvres","Œuvres","oe"],["profil","Profil","pr"]];
+const ONG = [["aujourdhui","Tirage","tirage"],["revisions","Révisions","rev"],["themes","Thèmes","th"],["oeuvres","Œuvres","oe"],["profil","Profil","pr"]];
 let der = "";
+function peint(r) {
+  const t = r === "aujourdhui" ? S.cur && PAR[S.cur] : r.startsWith("t-") ? PAR[r.slice(2)] : rv ? rv.l[rv.i] && carte(rv.l[rv.i])?.t : r === "test" && S.te && S.te.r.length < 24 ? PAR[serie(S.te.f)[S.te.r.length][0]] : null;
+  const w = MONDES[t ? t.d : {aujourdhui:"jaune", revisions:"cer", themes:"lan", oeuvres:"soc", test:"esp", science:"mat"}[r] || "nuit"], z = document.documentElement.style;
+  for (const k in w) z.setProperty("--" + k, w[k]); document.body.classList.toggle("plein", r === "aujourdhui"); document.body.classList.toggle("accueil", r === "aujourdhui" && !t); $("meta[name=theme-color]").content = w.c;
+}
 function rendu() {
-  const r = route(), o = r.startsWith("t-") ? S.cur === r.slice(2) ? "aujourdhui" : "themes" : r === "science" || r === "test" ? "profil" : r, haut = r !== der; der = r; const y = scrollY, op = [...document.querySelectorAll("details")].map(d => d.open);
+  const r = route(), o = r.startsWith("t-") ? S.cur === r.slice(2) ? "aujourdhui" : "themes" : r === "science" || r === "test" ? "profil" : r, haut = r !== der; der = r; peint(r); const y = scrollY, op = [...document.querySelectorAll("details")].map(d => d.open);
   m.innerHTML = r.startsWith("t-") ? vTheme(r.slice(2)) : r === "revisions" ? vRev() : r === "themes" ? vThemes() : r === "oeuvres" ? vOeuvres() : r === "profil" ? vProfil() : r === "science" ? vScience() : r === "test" ? vTest() : vJour();
   const nd = dues().length; nav.innerHTML = ONG.map(([k, n, i]) => `<a href="#${k}" ${o === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${n}</span>${k === "revisions" && nd ? `<b aria-label="${nd} à revoir">${nd > 99 ? "99+" : nd}</b>` : ""}</a>`).join("");
   typo(m);
