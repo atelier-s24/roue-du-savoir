@@ -8,7 +8,7 @@ Appli de culture générale à ouvrir sur https://atelier-s24.github.io/roue-du-
 - 244 défis (plusieurs par semaine, avec notes), roue des bonnes actions, XP et 8 stades de 4 paliers, journal de l'année, portrait d'après les chiffres
 - études (dates, cartes, notes, minuteur), documentaires, mots, citations, fables et poèmes avec leur morale, études récentes (CNRS, Pour la Science, HAL)
 - histoires du soir avec marque-page : textes du domaine public issus du Projet Gutenberg ; détente (iTunes, Wikipédia, AniList, OpenAgenda)
-- 24 jeux rapides (`jeux.js`), chacun avec une leçon
+- 34 jeux rapides (`jeux.js`, `enquetes.js`), chacun avec une leçon ; enquêtes et calculs fabriqués à l'infini avec une seule solution
 - 72 références, carnet de lecture avec couvertures (Open Library, Google Livres) et dictée, coin zen
 - les progrès restent dans le téléphone ; seuls le titre d'un livre cherché, la ville choisie pour les sorties et la dictée passent par internet
 
