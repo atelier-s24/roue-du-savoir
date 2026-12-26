@@ -53,10 +53,21 @@ function fusion(a, b) {
   return o;
 }
 function branche() {
-  if ("serviceWorker" in navigator && isSecureContext) { const vieux = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange", () => { if (vieux) dit("Mise à jour prête. Ferme l'appli puis rouvre-la.", 7000); }); navigator.serviceWorker.register("sw.js").then(r => document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {}); }
+  if ("serviceWorker" in navigator && isSecureContext) majAuto();
   navigator.storage?.persist?.().catch(() => {}); // demande au navigateur de ne pas effacer les progrès
 }
 const iphone = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+// Mise à jour toute seule : dès qu'une version est prête, l'appli se recharge, sauf si tu es en train d'écrire, de jouer ou de réviser.
+let regSW = null, majP = false;
+const occupe = () => saisie() || [...document.querySelectorAll("#m input, #m textarea")].some(z => !["checkbox", "date", "search"].includes(z.type) && z.value.trim() && z.value !== z.defaultValue);
+function appliqueMaj() { if (!majP || occupe()) return; majP = false; try { sessionStorage.setItem("roue-maj", "1"); } catch {} location.reload(); }
+function majAuto() {
+  const w = navigator.serviceWorker, vieux = !!w.controller; try { if (sessionStorage.getItem("roue-maj")) { sessionStorage.removeItem("roue-maj"); setTimeout(() => dit("Appli à jour."), 600); } } catch {}
+  w.addEventListener("controllerchange", () => { if (!vieux || majP) return; majP = true; appliqueMaj(); if (majP) dit("Nouvelle version prête. Elle s'installe dès que tu as fini.", 5000); });
+  w.register("sw.js", {updateViaCache:"none"}).then(r => { regSW = r; r.update().catch(() => {}); }).catch(() => {});
+  document.addEventListener("visibilitychange", () => { appliqueMaj(); if (!document.hidden) regSW?.update().catch(() => {}); });
+  setInterval(appliqueMaj, 2000);
+}
 const saisie = () => tourne || rv || S.te && route() === "test" || S.rz && route() === "raison" || dm || dic || zp || oj || im || bV || jv && jv.e !== "fin" || /TEXTAREA|INPUT/.test(document.activeElement?.tagName || "");
 const th = id => S.th[id] ||= {e:0, u:Date.now()};
 const touche = id => { th(id).u = Date.now(); garde(); };
@@ -626,6 +637,7 @@ function vProfil() {
   <section><h2>Domaine par domaine</h2><p class="pt mut">Du plus important au moins urgent. <a href="#prio">Changer l'ordre</a></p>${ordreP().map(k => [k, DN[k]]).map(([k, n]) => `<div class="dom" style="${monde(k)}"><span>${n}</span>${barre(e.dom[k]||0, 6)}<span class="gras">${e.dom[k]||0} / 6</span></div>`).join("")}</section>
   <a class="res" href="#methodes">${ic("oe")}<span><span class="gras">Ce qui rend vraiment plus intelligent</span><small>Les études, et comment l'appli les utilise</small></span>${ic("va")}</a>
   <section><h2>Réglages</h2><p><a href="#moment">Ton moment</a> : ${S.plan ? esc(S.plan) : "pas encore choisi"}.</p><p>Temps par jour</p><div class="filtres" style="margin:0;padding:0" role="group" aria-label="Temps par jour">${[10,15,20,30].map(n => `<button data-a="budget" data-k="${n}" aria-pressed="${S.budget === n}">${n} min</button>`).join("")}</div>
+  <button class="btn" data-a="majv">Chercher une mise à jour</button>
   <p>Tes progrès restent dans ce téléphone. L'actu et les nouveaux thèmes sont lus directement chez les médias et sur Wikipédia. Seuls le titre d'un livre que tu cherches (Open Library, Google Livres), la ville que tu choisis pour les sorties (OpenAgenda) et ta voix quand tu dictes (Apple ou Google) passent par internet. ${S.sauv ? `Dernière sauvegarde : ${dateFr(S.sauv)}.` : "Aucune sauvegarde pour l'instant."}</p><div class="rang"><button class="btn s b" data-a="exporte">Sauvegarder dans un fichier</button><label class="btn s">Reprendre un fichier<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><button class="lien" style="color:var(--ko)" data-a="raz">${razP ? "Toucher encore pour tout effacer" : "Tout remettre à zéro"}</button></section>`;
 }
 const E = [
@@ -1224,6 +1236,7 @@ Object.assign(FORMS, {
 });
 document.addEventListener("input", e => { if (e.target.id === "gx" && S.et.g) { S.et.g.x = e.target.value; local(); } });
 Object.assign(A, {
+  async majv() { if (!regSW) return dit("Ouvre l'appli avec internet."); dit("Je regarde…"); try { await regSW.update(); if (!regSW.installing && !regSW.waiting && !majP) { const v = (await caches.keys()).find(k => /^roue-\d+$/.test(k)); dit(`Tu as la dernière version${v ? ` (${v.slice(5)})` : ""}.`); } else dit("Nouvelle version trouvée. J'installe…", 6000); } catch { dit("Pas de connexion."); } },
   fV(k) { fV = k; rendu(); }, vE(k) { vE = vE === k ? "" : k; vN = 8; hV = null; rendu(); }, vT(k) { vT = k; vN = 8; hV = null; rendu(); }, vplus() { vN += 10; rendu(); }, vG(k) { vG = k; rendu(); genreV(k); },
   vhas() { const l = listeV(), n = l.filter(x => !vuD(x[1], x[0]) && x !== hV), z = n.length ? n : l; if (!z.length) return dit("Rien avec ces deux choix."); hV = melange(z)[0]; rendu(); },
   lvu(k, b) { const g = b.dataset.n, i = S.lv.findIndex(x => x.t === k && x.g === g); if (i >= 0) S.lv.splice(i, 1); else { S.lv.push({t:k, g, j:jour()}); dit("Ajouté à ta liste."); } garde(); rendu(); }
