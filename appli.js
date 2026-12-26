@@ -29,14 +29,15 @@ const I = {
  podcast:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.500"/><rect x="17" y="14" width="4" height="6" rx="1.500"/>',
  article:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', texte:'<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>',
  jeu:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="12" cy="12" r="1"/>',
- wiki:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', etoile:'<path d="m12 3 2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/>', va:'<path d="M7 17 17 7M9 7h8v8"/>'};
+ wiki:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', etoile:'<path d="m12 3 2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/>', va:'<path d="M7 17 17 7M9 7h8v8"/>', mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', play:'<path d="M8 5v14l11-7z"/>', temps:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>', ex:'<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>'};
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n] || I.article}</svg>`;
 
 /* ---------- État et sauvegarde ---------- */
 const CLE = "roue-du-savoir";
-const neuf = () => ({v:1,maj:0,raz:0,budget:20,cur:null,th:{},cartes:{},min:{},joker:"",tests:[],te:null,mois:{},fav:{},oeu:{},passe:"",rais:[],rz:null,defi:{},livre:null,plan:null,defs:[],ds:null,dos:{}});
+const neuf = () => ({v:1,maj:0,raz:0,budget:20,cur:null,th:{},cartes:{},min:{},joker:"",tests:[],te:null,mois:{},fav:{},oeu:{},passe:"",rais:[],rz:null,defi:{},livre:null,plan:null,defs:[],ds:null,dos:{},livres:[],zen:{},dn:{},mi:null,ordre:null});
 let S = neuf();
 try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.v) S = {...neuf(), ...x}; } catch {}
+const reprise = () => { const l = S.livre; if (l?.t) S.livres.push({id:"v5" + Date.now().toString(36), t:l.t, a:"", st:"cours", p:l.p||0, tot:0, k:"", cov:"", d:l.d, no:(l.no||[]).map((n, i, a) => ({...n, n:Math.max(0, n.p - (a[i-1]?.p||0))})), u:Date.now()}); S.livre = null; }; reprise(); // livre noté dans la version 5
 const local = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch {} };
 const garde = () => { S.maj = Date.now(); local(); };
 // Réunit deux sauvegardes sans perdre de progrès (reprise d'un fichier).
@@ -44,7 +45,7 @@ function fusion(a, b) {
   if (!b || !b.v) return a; if ((a.raz||0) !== (b.raz||0)) return (a.raz||0) > (b.raz||0) ? a : {...neuf(), ...b};
   const [x, y] = a.maj >= b.maj ? [a, b] : [b, a], o = {...neuf(), ...y, ...x};
   const cle = (k, f) => { o[k] = {...y[k]}; for (const i in x[k]) if (!(i in o[k]) || f(x[k][i]) >= f(o[k][i])) o[k][i] = x[k][i]; };
-  cle("th", v => v.u||0); cle("cartes", v => v.t||0); cle("fav", v => v.u||0); cle("oeu", v => v.u||0); cle("min", v => v); cle("mois", v => v[0]); cle("dos", v => v); o.defs = [...new Set([...(y.defs||[]), ...(x.defs||[])])];
+  cle("th", v => v.u||0); cle("cartes", v => v.t||0); cle("fav", v => v.u||0); cle("oeu", v => v.u||0); cle("min", v => v); cle("mois", v => v[0]); cle("dos", v => v); cle("dn", v => v.x.length); { const z = {...y.zen}; for (const d in x.zen||{}) z[d] = [...new Set([...(z[d]||[]), ...x.zen[d]])]; o.zen = z; const lv = {}; for (const l of [...(y.livres||[]), ...(x.livres||[])]) if (!lv[l.id] || l.u >= lv[l.id].u) lv[l.id] = l; o.livres = Object.values(lv); } o.defs = [...new Set([...(y.defs||[]), ...(x.defs||[])])];
   const vus = {}; for (const t of [...(y.tests||[]), ...(x.tests||[])]) vus[t.t] = t; o.tests = Object.values(vus).sort((p, q) => p.t - q.t);
   const vr = {}; for (const t of [...(y.rais||[]), ...(x.rais||[])]) vr[t.t] = t; o.rais = Object.values(vr).sort((p, q) => p.t - q.t);
   return o;
@@ -54,7 +55,7 @@ function branche() {
   navigator.storage?.persist?.().catch(() => {}); // demande au navigateur de ne pas effacer les progrès
 }
 const iphone = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-const saisie = () => tourne || rv || S.te && route() === "test" || S.rz && route() === "raison" || dm || /TEXTAREA|INPUT/.test(document.activeElement?.tagName || "");
+const saisie = () => tourne || rv || S.te && route() === "test" || S.rz && route() === "raison" || dm || dic || zp || oj || /TEXTAREA|INPUT/.test(document.activeElement?.tagName || "");
 const th = id => S.th[id] ||= {e:0, u:Date.now()};
 const touche = id => { th(id).u = Date.now(); garde(); };
 
@@ -62,12 +63,14 @@ const touche = id => { th(id).u = Date.now(); garde(); };
 function carte(k) {
   const [id, r] = k.split(":"), t = PAR[id], n = +r.slice(1);
   if (id.startsWith("f-")) { const f = FIG[id.slice(2)]; return f ? {k, t:{d:GROUPES[f.g][1], t:f.n}, g:"o", q:f.q[0], r:f.q[1]} : null; }
+  if (id.startsWith("r-")) { const f = REF[id.slice(2)]; return f ? {k, t:{d:"art", t:"Références"}, g:"o", q:`« ${f.n} » : qu'est-ce que ça veut dire, et d'où ça vient ?`, r:f.s + " " + f.o} : null; }
+  if (id.startsWith("l-")) { const l = LV(id.slice(2)), x = l?.no.find(z => z.c === n); return x ? {k, t:{d:"phi", t:l.t}, g:"o", q:`Que raconte ce passage, ${x.n ? `pages ${Math.max(0, x.p - x.n)} à ${x.p}` : `page ${x.p}`} ?`, r:x.x} : null; }
   if (!t) return null;
   if (r[0] === "q") { const q = t.q[n]; return q && {k, t, g:"q", q:q[0], r:q[1], c:[q[1],q[2],q[3]], x:q[4]}; }
   if (r[0] === "o") { const o = t.o[n]; return o && {k, t, g:"o", q:o[0], r:o[1]}; }
   const v = t.v[n]; return v && {k, t, g:"v", q:v[1], r:v[0]};
 }
-const TOTAL = T.reduce((a, t) => a + t.q.length + t.o.length + t.v.length, FI.length);
+const TOTAL = T.reduce((a, t) => a + t.q.length + t.o.length + t.v.length, FI.length + REFS.length);
 const cles = t => [...t.q.map((_, i) => t.id+":q"+i), ...t.o.map((_, i) => t.id+":o"+i), ...t.v.map((_, i) => t.id+":v"+i)];
 function note(k, ok, sur) {
   const j = jour(), c = S.cartes[k];
@@ -82,7 +85,7 @@ const dues = () => { const j = jour(); return Object.keys(S.cartes).filter(k => 
 
 /* ---------- Mesures et niveaux ---------- */
 function mesures() {
-  const c = Object.values(S.cartes); let sol = 0, anc = 0, n = 0, k = 0, sn = 0, sk = 0;
+  const c = Object.entries(S.cartes).filter(([k]) => !k.startsWith("l-")).map(([, v]) => v); let sol = 0, anc = 0, n = 0, k = 0, sn = 0, sk = 0;
   for (const x of c) { const iv = PALIERS[x.r]; if (iv >= 35) sol++; if (iv >= 75) anc++; n += x.n; k += x.k; sn += x.s[0]; sk += x.s[1]; }
   const f = T.filter(t => S.th[t.id]?.fin), dom = {}; f.forEach(t => dom[t.d] = (dom[t.d]||0)+1);
   const pr = Object.values(S.th).map(x => x.pr).filter(Boolean), der = S.tests.at(-1);
@@ -111,7 +114,7 @@ let actif = Date.now();
 const ajoute = n => { const j = jour(); S.min[j] = Math.round(((S.min[j]||0) + n)*100)/100; };
 setInterval(() => { // compte seulement quand tu es vraiment en séance
   const r = route(), chrono = S.cur && S.th[S.cur]?.ch;
-  if (!document.hidden && !chrono && Date.now()-actif < 9e4 && (r.startsWith("t-") || r.startsWith("f-") || rv || r === "test" || r === "raison")) { ajoute(.25); local(); }
+  if (!document.hidden && !chrono && Date.now()-actif < 9e4 && (r.startsWith("t-") || r.startsWith("f-") || r === "culture" || rv || r === "test" || r === "raison")) { ajoute(.25); local(); }
   const c = $("#chrono"); if (c && chrono) c.textContent = duree(Date.now()-S.th[S.cur].ch);
 }, 15000);
 setInterval(() => { const c = $("#chrono"); if (c && c.dataset.t) c.textContent = duree(Date.now() - c.dataset.t); }, 1000);
@@ -176,27 +179,158 @@ function vJour() {
 }
 
 /* ---------- À côté de la séance : livre, défi de la semaine, figure ---------- */
-const DEFIS = [0,1,2,3].flatMap(i => CAPITAUX.map(c => ({id:c.id + i, c, t:c.f[i]})));
-function defiSem() { // un défi par semaine, en changeant de capital à chaque fois
-  const w = semaine(); if (S.ds?.w === w && DEFIS[S.ds.i]) return DEFIS[S.ds.i];
-  let i = S.ds ? (S.ds.i + 1) % 16 : 0; for (let n = 0; n < 16 && S.defs.length < 16 && S.defs.includes(DEFIS[i].id); n++) i = (i + 1) % 16;
-  S.ds = {w, i, ok:false}; local(); return DEFIS[i];
-}
 const ligne = (h, i, a, b, c = "") => `<a class="res" ${c} href="${h}">${ic(i)}<span><span class="gras">${a}</span><small>${b}</small></span>${ic("va")}</a>`;
-const coteJour = () => { const d = defiSem(), f = FI[(Math.floor(Date.now()/864e5)*7) % FI.length], l = S.livre;
-  return `<section class="cote"><h2>À côté de la séance</h2>${ligne("#livre", "oe", l ? esc(l.t) : "Ton livre du moment", l ? `Page ${l.p}. ${l.lu === jour() ? "Fait aujourd'hui" : "10 pages aujourd'hui ?"}` : "Choisis-en un facile, 10 pages par jour")}${ligne("#capitaux", "va", S.ds.ok ? "Défi de la semaine : fait" : "Défi de la semaine", esc(S.ds.ok ? "Le prochain arrive lundi" : d.t))}${ligne("#f-" + f.id, "pr", esc(f.n), "Figure du jour")}${S.plan ? "" : ligne("#moment", "tirage", "Choisis ton moment", "Décider quand aide vraiment à tenir")}</section>`; };
-function vLivre() {
-  const l = S.livre; if (!l) return `<header><a class="lien" href="#aujourdhui">Retour</a><h1>Ton livre du moment</h1><p>Un seul à la fois, facile, 10 pages par jour : environ 300 pages par mois.</p></header><section><h2>Choisis-le</h2><a class="btn p l" href="#oeuvres" data-a="faciles">Voir les livres faciles</a><p>Ou écris le titre du livre que tu as déjà :</p><form data-f="livre"><input type="text" id="lt" maxlength="90" placeholder="Titre du livre" aria-label="Titre du livre"><button class="btn" style="margin-top:12px">Commencer ce livre</button></form></section>`;
-  const der = l.no.at(-1);
-  return `<header><a class="lien" href="#aujourdhui">Retour</a><h1>${esc(l.t)}</h1><p>Page ${l.p}, commencé le ${dateFr(l.d)}</p></header>${der ? `<section class="bloc ciel"><h3>La dernière fois</h3><p>${esc(der.x)}</p></section>` : ""}<section><h2>J'ai lu</h2><p>Ferme le livre. En une phrase, sans regarder : qu'as-tu retenu ?</p><textarea id="ln" style="min-height:104px" maxlength="600" placeholder="J'ai retenu que…">${esc(l.br||"")}</textarea><label class="rang">Je suis à la page <input type="text" id="lp" inputmode="numeric" value="${l.p + 10}" style="width:96px"></label><button class="btn p l" data-a="lu">Enregistrer</button></section>${l.no.length > 1 ? `<section><h2>Tes phrases</h2><div class="liste">${l.no.slice(0, -1).reverse().slice(0, 40).map(n => `<div class="gens"><p>${esc(n.x)}</p><p class="pt mut">Page ${n.p}, ${dateFr(n.j)}</p></div>`).join("")}</div></section>` : ""}<div class="rang"><button class="btn" data-a="livrefin" data-k="1">Je l'ai fini</button><button class="btn" data-a="livrefin">Changer de livre</button></div>`;
-}
+const coteJour = () => { const d = defiSem(), l = enCours()[0], z = (S.zen[jour()]||[]).length;
+  return `<section class="cote"><h2>À côté de la séance</h2>${l ? `<a class="res" href="#b-${l.id}">${couverture(l)}<span><span class="gras">${esc(l.t)}</span><small>${l.no.at(-1)?.j === jour() ? "Lu aujourd'hui" : l.tot ? `Page ${l.p} sur ${l.tot}` : `Page ${l.p}`}</small></span>${ic("va")}</a>` : ligne("#livre", "oe", "Ton livre du moment", "Cherche-le, sa couverture s'affiche")}${ligne("#defis", "ex", S.ds.ok ? "Défi de la semaine : fait" : "Défi de la semaine", S.ds.ok ? "Mini-défi : " + esc(miniJour()) : esc(d.t))}${ligne("#zen", "temps", "Zen", z ? `${z} sur ${JOURNEE.length} pour ta journée au mieux` : "Souffler, bouger, se reconcentrer")}${S.plan ? "" : ligne("#moment", "tirage", "Choisis ton moment", "Décider quand aide vraiment à tenir")}</section>`; };
 const vMoment = () => `<header><a class="lien" href="#aujourdhui">Retour</a><h1>Choisis ton moment</h1><p>Un plan précis tient mieux qu'une bonne intention. Colle ta séance à une chose que tu fais déjà.</p></header><section><div class="ch">${["Après le petit-déjeuner","Dans les transports","Après le dîner","Une heure avant de dormir"].map(x => `<button data-a="plan" data-k="${x}" aria-pressed="${S.plan === x}">${x}</button>`).join("")}</div><form data-f="plan"><input type="text" id="px" maxlength="60" placeholder="Ou écris le tien : après le sport…" aria-label="Ton moment"><button class="btn" style="margin-top:12px">Garder ce moment</button></form><p class="mut">Mets aussi une alarme à cette heure sur ton téléphone : l'appli ne peut pas t'envoyer de rappel.</p></section>`;
 function vCapitaux() {
-  const d = defiSem(), n = c => S.defs.filter(x => x.startsWith(c)).length;
-  return `<header><a class="lien" href="#profil">Retour</a><h1>Tes 4 capitaux</h1><p>Pour le sociologue Pierre Bourdieu, l'argent n'est pas la seule richesse. Il y en a quatre, et l'une aide à gagner les autres.</p></header><section class="bloc ciel" style="${monde(d.c.d)}"><h2>Défi de la semaine</h2><p>${esc(d.t)}</p><p class="pt mut">Capital ${d.c.n.toLowerCase()}</p>${S.ds.ok ? `<p class="gras" style="color:var(--ok)">Fait. Le prochain arrive lundi.</p>` : `<div class="rang"><button class="btn p s" data-a="dfait">C'est fait</button><button class="btn s" data-a="dautre">Un autre</button></div>`}</section>
-  <section><div class="liste">${CAPITAUX.map(c => `<details class="met cap" style="${monde(c.d)}"><summary><span><span class="capn">${c.n}</span><span class="pt" style="display:block;font-weight:500">${esc(c.r)}</span></span></summary><h3>Comment en avoir plus aujourd'hui</h3><ol class="et3">${c.o.map(x => `<li>${esc(x)}</li>`).join("")}</ol><p><span class="gras">Le piège.</span> ${esc(c.p)}</p><p>${esc(c.v)}</p>${c.s ? lk(...c.s) : ""}${c.v2 ? `<p>${esc(c.v2)}</p>${lk(...c.s2)}` : ""}${c.l.map(ressource).join("")}<p class="pt mut">${pl(n(c.id), "défi fait", "défis faits")} sur 4</p></details>`).join("")}</div></section>
+  const n = c => S.defs.filter(x => x.startsWith(c)).length;
+  return `<header><a class="lien" href="#explorer">Retour</a><h1>Tes 4 capitaux</h1><p>Pour le sociologue Pierre Bourdieu, l'argent n'est pas la seule richesse. Il y en a quatre, et l'une aide à gagner les autres.</p></header><section><div class="liste">${CAPITAUX.map(c => `<details class="met cap" style="${monde(c.d)}"><summary><span><span class="capn">${c.n}</span><span class="pt" style="display:block;font-weight:500">${esc(c.r)}</span></span></summary><h3>Comment en avoir plus aujourd'hui</h3><ol class="et3">${c.o.map(x => `<li>${esc(x)}</li>`).join("")}</ol><p><span class="gras">Le piège.</span> ${esc(c.p)}</p><p>${esc(c.v)}</p>${c.s ? lk(...c.s) : ""}${c.v2 ? `<p>${esc(c.v2)}</p>${lk(...c.s2)}` : ""}${c.l.map(ressource).join("")}<p class="pt mut">${pl(n(c.id), "défi fait", "défis faits")} sur ${c.f.length}. <a href="#defis" data-a="fD2" data-k="${c.id}">Voir ses défis</a></p></details>`).join("")}</div></section>
   <section><h2>Par lequel commencer ?</h2><p>Par le culturel et le social : ils demandent surtout du temps, et ils ouvrent les deux autres. Ne cherche pas à tout monter d'un coup. Un défi par semaine, c'est 52 par an.</p><p class="pt mut">Bourdieu décrivait surtout des inégalités : beaucoup de ces capitaux s'héritent, et ne pas les avoir reçus n'est pas une faute. Ce sont des infos générales, pas un conseil financier.</p><a class="btn" href="#f-bourdieu">Qui est Pierre Bourdieu ?</a></section>`;
 }
+
+/* ---------- Dictée : la voix de l'iPhone écrit dans la zone de texte ---------- */
+const VOIX = window.SpeechRecognition || window.webkitSpeechRecognition; let dic = null;
+const micro = id => `<button class="btn mic" data-a="micro" data-k="${id}" aria-label="Dicter">${ic("mic")}<span>Parler</span></button>`;
+const claviers = z => { z.focus(); dit("Touche plutôt le micro en bas du clavier, puis parle.", 5000); };
+function finDictee() { const d = dic; if (!d) return; dic = null; clearTimeout(d.t); try { d.r.stop(); } catch {} const b = $(".mic.on"); if (b) { b.classList.remove("on"); b.querySelector("span").textContent = "Parler"; } }
+function dicte(id, b) {
+  const z = document.getElementById(id); if (!z) return; if (dic) return finDictee(); if (!VOIX) return claviers(z);
+  const r = new VOIX(), base = z.value.trim(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = true;
+  const d = dic = {r, vu:false}; b.classList.add("on"); b.querySelector("span").textContent = "J'écoute. Toucher pour finir";
+  r.onresult = e => { if (dic !== d) return; d.vu = true; let x = ""; for (const s of e.results) x += s[0].transcript + " "; x = x.replace(/\s+/g, " ").trim(); z.value = (base ? base + " " : "") + x; z.dispatchEvent(new Event("input", {bubbles:true})); };
+  r.onerror = e => { if (dic !== d) return; finDictee(); if (e.error === "not-allowed" || e.error === "service-not-allowed") dit("Le micro est refusé. Autorise-le dans les réglages, ou touche le micro du clavier.", 6000); else if (!d.vu) claviers(z); };
+  r.onend = () => { if (dic === d) finDictee(); };
+  d.t = setTimeout(() => { if (dic === d && !d.vu) { finDictee(); claviers(z); } }, 9000); // l'iPhone reste parfois muet : on propose alors le clavier
+  try { r.start(); } catch { finDictee(); claviers(z); }
+}
+
+/* ---------- Livres ---------- */
+const LV = id => (S.livres||[]).find(l => l.id === id), enCours = () => S.livres.filter(l => l.st === "cours").sort((a, b) => b.u - a.u);
+const couvLue = id => { try { return localStorage.getItem("roue-couv-" + id) || ""; } catch { return ""; } };
+const garderCouv = (id, d) => { try { localStorage.setItem("roue-couv-" + id, d); return true; } catch { dit("Plus de place pour la couverture."); return false; } };
+const COUL = ["his","mon","sci","cer","esp","eco","phi","art","cin","lan"];
+const couverture = l => { const c = couvLue(l.id) || l.cov; return `<span class="cv" style="${monde(COUL[l.id.charCodeAt(l.id.length-1) % 10])}"><span class="cvt">${esc(l.t)}</span>${c ? `<img src="${esc(c)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`; };
+const pagesLues = l => l.no.reduce((a, n) => a + (n.n||0), 0);
+function vLivres() {
+  const c = enCours(), f = S.livres.filter(l => l.st !== "cours").sort((a, b) => b.u - a.u), carteL = l => `<a class="lv" href="#b-${l.id}">${couverture(l)}<span class="gras">${esc(l.t)}</span><small>${l.st === "cours" ? l.tot ? `Page ${l.p} sur ${l.tot}` : `Page ${l.p}` : l.st === "fini" ? "Fini" : "En pause"}</small></a>`;
+  const j = jour(), sept = [...Array(7)].map((_, i) => plus(i-6)), pg = d => S.livres.reduce((a, l) => a + l.no.filter(n => n.j === d).reduce((x, n) => x + (n.n||0), 0), 0), s7 = sept.reduce((a, d) => a + pg(d), 0);
+  return `<header><h1>Mes livres</h1><p>${s7 ? `${pl(s7, "page lue", "pages lues")} ces 7 derniers jours.` : "Lis un peu, puis dis ce que tu as retenu. C'est ça qui reste."}</p></header>
+  ${c.length ? `<section><h2>En cours</h2><div class="lvs">${c.map(carteL).join("")}</div></section>` : ""}
+  <section><h2>Ajouter un livre</h2><form data-f="cherche" class="rang" style="flex-wrap:nowrap"><input type="search" id="lq" value="${esc(rl.q)}" placeholder="Titre ou auteur" aria-label="Titre ou auteur"><button class="btn p">Chercher</button></form><div id="rl">${vResL()}</div>${rl.l ? "" : `<a class="lien" href="#oeuvres" data-a="faciles">Pas d'idée ? Voir les livres faciles</a>`}</section>
+  ${f.length ? `<section><h2>Finis ou en pause</h2><div class="lvs">${f.map(carteL).join("")}</div></section>` : ""}`;
+}
+let rl = {q:"", l:null, e:""}; const OL = "https://openlibrary.org", COV = n => `https://covers.openlibrary.org/b/id/${n}-M.jpg`;
+const vResL = () => rl.e === "cours" ? `<p>Je cherche…</p>` : (rl.l ? (rl.l.length ? `<div class="lvs">${rl.l.map((x, i) => `<button class="lv" data-a="prendsL" data-k="${i}"><span class="cv" style="${monde("nuit")}"><span class="cvt">${esc(x.t)}</span>${x.c ? `<img src="${COV(x.c)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span class="gras">${esc(x.t)}</span><small>${esc(x.a)}</small></button>`).join("")}</div>` : `<p>${rl.e === "reseau" ? "La recherche ne répond pas. Vérifie ta connexion." : "Rien trouvé avec ces mots."}</p>`) + `<button class="btn" data-a="sansL" style="margin-top:14px">Ajouter « ${esc(rl.q)} » sans recherche</button>` : "");
+const majRL = () => { const o = $("#rl"); if (o) { o.innerHTML = vResL(); typo(o); } };
+const jsonDe = async (u, ms = 12000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, {signal:c.signal}); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } };
+async function chercheL(x) {
+  const q = rl = {q:x, l:null, e:"cours"}; majRL();
+  try { const d = await jsonDe(`${OL}/search.json?q=${encodeURIComponent(x)}&lang=fr&limit=12&fields=key,title,author_name,cover_i,number_of_pages_median,editions,editions.title,editions.language`);
+    q.l = d.docs.map(b => { const e = b.editions?.docs?.[0]; return {k:b.key, t:(e?.language?.includes("fre") && e.title || b.title).replace(/ (par|de|by) \p{Lu}.*$/iu, (z, m) => (b.author_name||[]).some(n => plat(z).includes(plat(n))) ? "" : z).slice(0, 90), a:(b.author_name||[""])[0], c:b.cover_i, n:b.number_of_pages_median||0}; }).sort((p, r) => !!r.c - !!p.c).slice(0, 9); q.e = "";
+  } catch { q.l = []; q.e = "reseau"; }
+  if (rl === q) majRL();
+}
+const reduit = src => new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { try { const w = Math.min(260, i.width), h = Math.round(i.height*w/i.width), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(i, 0, 0, w, h); ok(c.toDataURL("image/jpeg", .78)); } catch (e) { ko(e); } }; i.onerror = ko; i.src = src; });
+async function editions(k) { const d = await jsonDe(`${OL}${k}/editions.json?limit=300`), fr = e => (e.languages||[]).some(l => l.key.endsWith("fre")); return d.entries.filter(e => e.covers?.[0] > 0).sort((a, b) => fr(b) - fr(a)).map(e => ({c:e.covers[0], fr:fr(e)})); }
+async function habille(l) { // garde une copie de la couverture dans le téléphone, en français si elle existe
+  try { if (l.k) { const e = (await editions(l.k)).find(x => x.fr); if (e) l.cov = COV(e.c); } } catch {}
+  if (l.cov) try { garderCouv(l.id, await reduit(l.cov)); } catch {}
+  l.u = Date.now(); garde(); if (!saisie() && (route() === "b-" + l.id || route() === "livre")) rendu();
+}
+function nouveauL(t, a = "", o = {}) { const l = {id:Date.now().toString(36) + Math.floor(Math.random()*1296).toString(36), t, a, st:"cours", p:0, tot:o.n||0, k:o.k||"", cov:o.c ? COV(o.c) : "", d:jour(), no:[], u:Date.now()}; S.livres.push(l); rl = {q:"", l:null, e:""}; garde(); location.hash = "b-" + l.id; if (l.cov || l.k) habille(l); return l; }
+let chL = null; // choix d'une autre couverture : {id, l}
+function vLivre(id) {
+  const l = LV(id); if (!l) return `<header><a class="lien" href="#livre">Retour</a><h1>Livre introuvable</h1></header>`;
+  const der = l.no.at(-1), j14 = [...Array(14)].map((_, i) => plus(i-13)), pj = j14.map(d => l.no.filter(n => n.j === d).reduce((a, n) => a + (n.n||0), 0)), mx = Math.max(10, ...pj);
+  return `<header><a class="lien" href="#livre">Retour</a><div class="lvh">${couverture(l)}<div><h1>${esc(l.t)}</h1><p>${esc(l.a)}</p><p class="gras">${l.st === "fini" ? "Fini" : l.tot ? `Page ${l.p} sur ${l.tot}` : `Page ${l.p}`}</p></div></div>${l.tot ? barre(l.p, l.tot) : ""}</header>
+  ${l.st === "cours" ? `${der ? `<section class="bloc ciel"><h3>La dernière fois, page ${der.p}</h3><p>${esc(der.x)}</p></section>` : ""}<section><h2>Aujourd'hui</h2><label class="rang">Je suis à la page <input type="text" id="lp" inputmode="numeric" value="${l.bp ?? ""}" placeholder="${l.p + 10}" style="width:100px"></label><p>Livre fermé : qu'as-tu retenu ? Parle comme à un ami.</p>${micro("ln")}<textarea id="ln" data-l="${l.id}" style="min-height:130px" maxlength="3000" placeholder="J'ai retenu que…" aria-label="Ce que j'ai retenu">${esc(l.br||"")}</textarea><button class="btn p l" data-a="lu" data-k="${l.id}">Enregistrer</button></section>` : `<button class="btn p l" data-a="reprendsL" data-k="${l.id}">Reprendre ce livre</button>`}
+  ${l.no.length ? `<section><h2>Pages par jour</h2><div class="pj" role="img" aria-label="${pl(pagesLues(l), "page lue", "pages lues")} au total">${pj.map((n, i) => `<span><i style="height:${n ? Math.max(6, 100*n/mx) : 0}%"></i><small>${n || ""}</small></span>`).join("")}</div><div class="rang entre pt mut"><span>${dateFr(j14[0])}</span><span>aujourd'hui</span></div></section>
+  <section><h2>Mon carnet</h2><p class="mut pt">Ces notes reviennent dans tes révisions : essaie de les retrouver avant de regarder.</p><div class="liste">${[...l.no].reverse().map(n => `<div class="gens"><p class="pt gras">${dateFr(n.j)}, page ${n.p}${n.n ? ` (${pl(n.n, "page")})` : ""}</p><p class="pre">${esc(n.x)}</p></div>`).join("")}</div></section>` : ""}
+  <section><h2>Ce livre</h2><div class="rang">${l.st === "cours" ? `<button class="btn s" data-a="etatL" data-k="${l.id}" data-n="fini">Je l'ai fini</button><button class="btn s" data-a="etatL" data-k="${l.id}" data-n="pause">Mettre en pause</button>` : ""}<label class="btn s">Photo de la couverture<input type="file" id="cvf" data-l="${l.id}" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>${l.k ? `<button class="btn s" data-a="autresC" data-k="${l.id}">Autre couverture</button>` : ""}</div>${chL?.id === l.id ? chL.l ? `<div class="lvs">${chL.l.map(x => `<button class="lv" data-a="prendsC" data-k="${x.c}" aria-label="Choisir cette couverture"><span class="cv"><img src="${COV(x.c)}" alt="" loading="lazy" onerror="this.closest('.lv').remove()"></span></button>`).join("") || "<p>Pas d'autre couverture.</p>"}</div>` : `<p>Je cherche…</p>` : ""}
+  <form data-f="tot" data-l="${l.id}" class="rang"><label class="rang">Nombre de pages <input type="text" id="lt" inputmode="numeric" value="${l.tot || ""}" style="width:100px"></label><button class="btn s">Changer</button></form><button class="lien" style="color:var(--ko)" data-a="supL" data-k="${l.id}">${supL === l.id ? "Toucher encore pour supprimer le livre et ses notes" : "Supprimer ce livre"}</button></section>`;
+}
+let supL = "";
+
+/* ---------- Défis ---------- */
+const CATD = [...CAPITAUX.map(c => ({id:c.id, d:c.d, n:c.n, f:c.f})), {id:"cor", d:"his", n:"Corps et tête", f:DEFIS_CORPS}];
+const DEFIS = [...Array(18)].flatMap((_, i) => CATD.map(c => ({id:c.id + i, c, t:c.f[i]}))), DEF = Object.fromEntries(DEFIS.map(d => [d.id, d]));
+const pris = (w, id) => S.ds = {w, id, ok:false};
+function autreDefi() { const i = DEFIS.findIndex(d => d.id === S.ds?.id), r = DEFIS.filter(d => !S.defs.includes(d.id)), l = r.length ? r : DEFIS, c = DEF[S.ds?.id]?.c.id, x = l.filter(d => d.c.id !== c); return melange(x.length ? x : l)[0].id; }
+function defiSem() { // un défi par semaine, jamais deux fois de suite le même domaine
+  const w = semaine(); if (S.ds?.w === w && DEF[S.ds.id]) return DEF[S.ds.id];
+  if (S.ds?.w === w && S.ds.i != null) { const x = ["cul","soc","eco","sym"][S.ds.i % 4] + Math.floor(S.ds.i/4); S.ds = {w, id:x, ok:S.ds.ok}; } else pris(w, S.ds?.id || S.defs.length ? autreDefi() : "soc0");
+  local(); return DEF[S.ds.id];
+}
+const miniJour = () => MINIS[(Math.floor(Date.now()/864e5)*11 + (S.mi?.j === jour() ? S.mi.s : 0)) % MINIS.length];
+let fD = "cul";
+function vDefis() {
+  const d = defiSem(), c = CATD.find(x => x.id === fD), mf = S.mi?.j === jour() && S.mi.ok;
+  return `<header><a class="lien" href="#explorer">Retour</a><h1>Défis</h1><p>${DEFIS.length} défis à faire dans la vraie vie. ${pl(S.defs.length, "réussi")}.</p></header>
+  <section class="cap bd" style="${monde(d.c.d)}"><p class="gras">Défi de la semaine</p><p class="gd">${esc(d.t)}</p>${S.ds.ok ? `<p class="gras">Fait. Le prochain arrive lundi.</p>` : `<div class="rang"><button class="btn s blanc" data-a="dfait">C'est fait</button><button class="btn s vide2" data-a="dautre">Un autre</button></div>`}</section>
+  ${S.ds.ok ? `<section><h2>Comment c'était ?</h2>${micro("dn")}<textarea id="dn" style="min-height:96px" maxlength="1500" placeholder="Ce qui s'est passé, ce que j'ai appris…" aria-label="Comment c'était">${esc(S.dn[d.id]?.x || "")}</textarea><button class="btn p" data-a="dnote">Garder ce souvenir</button></section>` : ""}
+  <section class="bloc"><h2>Mini-défi du jour</h2><p>${esc(miniJour())}</p>${mf ? `<p class="gras" style="color:var(--ok)">Fait. À demain.</p>` : `<div class="rang"><button class="btn p s" data-a="mfait">C'est fait</button><button class="btn s" data-a="mautre">Un autre</button></div>`}</section>
+  <section><h2>Tous les défis</h2>${filtres("fD", [...CATD.map(x => [x.id, x.n]), ["fait", "Réussis"]], fD)}<div class="liste">${fD === "fait" ? S.defs.filter(i => DEF[i]).reverse().map(i => `<div class="gens"><p class="gras">${esc(DEF[i].t)}</p>${S.dn[i] ? `<p class="pre">${esc(S.dn[i].x)}</p><p class="pt mut">${dateFr(S.dn[i].j)}</p>` : ""}</div>`).join("") || "<p>Aucun défi réussi pour l'instant. Commence par celui de la semaine.</p>" : c.f.map((t, i) => { const id = c.id + i, ok = S.defs.includes(id); return `<div class="gens df" style="${monde(c.d)}"><p>${esc(t)}</p>${ok ? `<span class="vd ok">Réussi</span>` : S.ds.id === id ? `<span class="vd mo">En cours</span>` : `<button class="btn s" data-a="dprend" data-k="${id}">Je le prends</button>`}</div>`; }).join("")}</div></section>`;
+}
+
+/* ---------- Culture ---------- */
+const REF = Object.fromEntries(REFS.map(r => [r.id, r])), refJour = () => REFS[(Math.floor(Date.now()/864e5)*5) % REFS.length];
+let cR = "", oj = null;
+const uneRef = r => { const k = "r-" + r.id + ":o0"; return `<details class="met"><summary><span>${esc(r.n)}<span class="mut pt" style="display:block;font-weight:500">${esc(r.s)}</span></span></summary><p>${esc(r.o)}</p><p class="exr">${esc(r.x)}</p>${S.cartes[k] ? `<p class="gras" style="color:var(--ok)">Dans tes révisions.</p>` : `<button class="btn s" data-a="refrev" data-k="${r.id}">Ajouter à mes révisions</button>`}</details>`; };
+const listeR = () => { const c = plat(cR), l = REFS.filter(r => !c || plat(r.n + r.s + r.o).includes(c)); return l.length ? l.map(uneRef).join("") : "<p>Aucune référence avec ce mot.</p>"; };
+const an = a => a < 0 ? `${-a} av. J.-C.` : a;
+const nvOrdre = () => { const n = Math.min(5, 3 + Math.floor((S.ordre?.s || 0)/3)), l = []; for (const d of melange(DATES)) if (l.length < n && l.every(x => Math.abs(x[0]-d[0]) > 4)) l.push(d); return {l, r:[], fin:false}; };
+function ordre() {
+  if (!oj) return `<section class="bloc" id="ordre"><h2>Dans l'ordre</h2><p>Des événements mélangés. Touche-les du plus ancien au plus récent. Plus tu gagnes, plus il y en a.</p><div class="rang"><button class="btn p s" data-a="ordre">Jouer</button>${S.ordre?.m ? `<span class="gras">Record : ${S.ordre.m} de suite</span>` : ""}</div></section>`;
+  const b = [...oj.l].sort((x, y) => x[0]-y[0]);
+  return `<section class="bloc" id="ordre"><h2>${oj.fin ? oj.ok ? "Tout juste" : "Pas tout à fait" : "Du plus ancien au plus récent"}</h2><div class="ch">${(oj.fin ? b : oj.l).map(d => { const i = oj.r.indexOf(d); return oj.fin ? `<div class="od ${oj.r[b.indexOf(d)] === d ? "ok" : "ko"}"><b>${an(d[0])}</b><span>${esc(d[1])}</span></div>` : `<button data-a="ordreT" data-k="${oj.l.indexOf(d)}" aria-pressed="${i >= 0}">${i >= 0 ? `<b>${i+1}.</b> ` : ""}${esc(d[1])}</button>`; }).join("")}</div>${oj.fin ? `<div class="rang"><button class="btn p s" data-a="ordre">Encore</button><span class="gras">${S.ordre.s} de suite, record ${S.ordre.m}</span></div>` : ""}</section>`;
+}
+const majOrdre = () => { const o = $("#ordre"); if (o) { o.outerHTML = ordre(); typo($("#ordre")); } };
+const vCulture = () => { const r = refJour(); return `<header><a class="lien" href="#explorer">Retour</a><h1>Culture</h1><p>Ce qui te permet de suivre une discussion, un article ou un film sans rater les sous-entendus.</p></header>
+<section class="cap bd" style="${monde("art")}"><p class="gras">La référence du jour</p><p class="gd">${esc(r.n)}</p><p>${esc(r.s)} ${esc(r.o)}</p><p class="exr">${esc(r.x)}</p>${S.cartes["r-"+r.id+":o0"] ? `<p class="gras">Dans tes révisions.</p>` : `<button class="btn s blanc" data-a="refrev" data-k="${r.id}">Ajouter à mes révisions</button>`}</section>
+${ordre()}
+<section><h2>Comprendre l'actu</h2><ol class="et3">${ACTU.r.map(x => `<li>${esc(x)}</li>`).join("")}</ol>${ACTU.l.map(ressource).join("")}</section>
+<section><h2>${REFS.length} références qu'on entend partout</h2><input type="search" id="cR" value="${esc(cR)}" placeholder="Chercher : Achille, Molière, guerre…" aria-label="Chercher une référence"><div class="liste" id="lR">${listeR()}</div></section>`; };
+const vSignes = () => `<header><a class="lien" href="#explorer">Retour</a><h1>Être intelligent aujourd'hui</h1><p>Ce n'est plus savoir beaucoup de choses par cœur : un téléphone le fait. Voici 7 signes, et où les travailler.</p></header><section><div class="liste">${SIGNES.map(([a, b, h, t]) => `<div class="gens"><h3>${esc(a)}</h3><p>${esc(b)}</p><a class="lien" href="${h}">${esc(t)}</a></div>`).join("")}</div></section><section><h2>D'où ça vient</h2><p>Quand on demande aux gens de décrire quelqu'un d'intelligent, trois idées reviennent : résoudre des problèmes, bien parler, être à l'aise avec les autres.</p>${lk("Robert Sternberg, 1985", "https://faculty.weber.edu/eamsel/Research%20Groups/Dual%20PRocess%20Research/Papers/Sternberg%20(1985).pdf")}<p>Chez les employeurs, la réflexion analytique est la compétence la plus demandée : 7 entreprises sur 10 la jugent essentielle.</p>${lk("Forum économique mondial, 2025", "https://www.weforum.org/publications/the-future-of-jobs-report-2025/in-full/3-skills-outlook/")}<p>La liste des 7 signes est une synthèse faite pour cette appli, pas une définition officielle : les chercheurs eux-mêmes ne sont pas tous d'accord.</p></section>`;
+
+/* ---------- Zen ---------- */
+let zp = null; // séance en cours : {g:"souffle"|"seance"|"min", id, i, t0, fin}
+const ZS = Object.fromEntries(SOUFFLES.map(x => [x.id, x])), ZG = Object.fromEntries(SEANCES.map(x => [x.id, x]));
+const caseZ = id => (S.zen[jour()]||[]).includes(id), coche = id => { const j = jour(), l = S.zen[j] || []; if (!l.includes(id)) S.zen[j] = [...l, id]; };
+let verrou = null; const eveil = async on => { try { if (on) verrou = await navigator.wakeLock?.request("screen"); else { await verrou?.release(); verrou = null; } } catch {} };
+function vZen() {
+  if (zp) return vJoue();
+  const j = jour(), f = S.zen[j] || [], s = [...Array(7)].map((_, i) => plus(i-6)), grp = {}; SEANCES.forEach(x => (grp[x.g] ||= []).push(x));
+  const lig = x => `<button class="res" data-a="seance" data-k="${x.id}">${ic("play")}<span><span class="gras">${x.n}</span><small>${x.m}, guidé</small></span>${ic("va")}</button>`;
+  return `<header><a class="lien" href="#explorer">Retour</a><h1>Zen</h1><p>Pour souffler, bouger, te reconcentrer ou vider ton sac.</p></header>
+  <section><h2>Respirer</h2><div class="souf">${SOUFFLES.map(x => `<button data-a="souffle" data-k="${x.id}"><span class="gras">${x.n}</span><small>${x.r}</small></button>`).join("")}</div></section>
+  <section><h2>Se reconcentrer</h2>${MINUTEURS.map((x, i) => `<button class="res" data-a="minut" data-k="${i}">${ic("temps")}<span><span class="gras">${x[0]}, ${x[1]} min</span><small>${esc(x[2])}</small></span>${ic("va")}</button>`).join("")}${grp["Se reconcentrer"].map(lig).join("")}</section>
+  <section><h2>Bouger</h2>${grp.Bouger.map(lig).join("")}<p class="pt mut">Douleur ou vertige : arrête. En cas de problème de santé, demande d'abord à un médecin.</p></section>
+  <section><h2>Évacuer</h2><p>Écris ou dis tout ce qui te pèse, sans te relire. Rien n'est enregistré : quand tu jettes, c'est parti.</p>${micro("zt")}<textarea id="zt" placeholder="Ce qui me pèse…" aria-label="Ce qui me pèse"></textarea><button class="btn p" data-a="jette">Jeter</button>${grp["Évacuer"].map(lig).join("")}</section>
+  <section><h2>Ma journée au mieux</h2><p>${f.length} sur ${JOURNEE.length} aujourd'hui. Vise 6, pas la perfection.</p><div class="ck">${JOURNEE.map(([id, n, p]) => `<button data-a="zcase" data-k="${id}" aria-pressed="${f.includes(id)}"><i></i><span><span class="gras">${esc(n)}</span><small>${esc(p)}</small></span></button>`).join("")}</div><div class="pj" role="img" aria-label="Cases cochées ces 7 derniers jours">${s.map(d => { const n = (S.zen[d]||[]).length; return `<span><i style="height:${n ? 100*n/JOURNEE.length : 0}%"></i><small>${n || ""}</small></span>`; }).join("")}</div><div class="rang entre pt mut"><span>il y a 6 jours</span><span>aujourd'hui</span></div></section>
+  <section class="bloc"><h3>Si ça ne passe pas</h3><p>Mal-être depuis plus de deux semaines : parles-en à un médecin. Idées noires, pour toi ou un proche : appelle le 3114, gratuit, jour et nuit, en France. Danger immédiat : le 15 ou le 112.</p></section>`;
+}
+function vJoue() {
+  const s = zp.g === "souffle" ? ZS[zp.id] : zp.g === "seance" ? ZG[zp.id] : null;
+  if (zp.fin) return `<div class="joue"><h1>C'est fait</h1><p>${zp.g === "min" ? "Lève-toi, bois un verre d'eau, puis décide si tu continues." : "Prends 10 secondes pour voir comment tu te sens."}</p><button class="btn blanc l" data-a="zstop">Terminer</button></div>`;
+  return `<div class="joue"><h1>${zp.g === "min" ? MINUTEURS[zp.id][0] : s.n}</h1><p>${zp.g === "min" ? esc(MINUTEURS[zp.id][2]) : zp.g === "souffle" ? esc(s.x) : ""}</p>${zp.g === "souffle" ? `<div class="rond"><i id="zr"></i><strong id="zm" aria-live="off"></strong></div>` : `<div class="rond fixe"><strong id="zm"></strong></div>`}<p class="gd" id="zg"></p><p id="zh"></p><p class="num" id="zt2"></p>${zp.g === "souffle" ? `<div class="rang" role="group" aria-label="Durée">${[1,3,5].map(n => `<button class="btn s ${zp.min === n ? "blanc" : "vide2"}" data-a="zmin" data-k="${n}">${n} min</button>`).join("")}</div><p class="pt">Assis ou allongé, jamais en conduisant. Si la tête tourne, respire normalement.</p>${s.s ? `<p class="pt"><a href="${s.s[1]}" target="_blank" rel="noopener">${esc(s.s[0])}</a></p>` : ""}` : ""}<button class="lien" data-a="zstop">Arrêter</button></div>`;
+}
+const finZ = () => { zp.fin = true; if (zp.g !== "min") coche("calme"); if (zp.g === "seance" && ZG[zp.id].g === "Bouger") S.dos[jour()] ||= 0; garde(); eveil(false); navigator.vibrate?.(200); rendu(); };
+function tic() {
+  if (!zp || zp.fin || route() !== "zen") return; const t = (Date.now() - zp.t0)/1000, E1 = (i, x) => { const o = $(i); if (o && o.textContent !== String(x)) o.textContent = x; };
+  if (zp.g === "min") { const r = MINUTEURS[zp.id][1]*60 - t; if (r <= 0) return finZ(); return E1("#zm", duree(r*1000 + 999)); }
+  if (zp.g === "souffle") { const c = ZS[zp.id].c, tour = c.reduce((a, x) => a + x[1], 0), tot = Math.ceil(zp.min*60/tour)*tour; if (t >= tot) return finZ(); let u = t % tour, i = 0; while (u >= c[i][1]) u -= c[i++][1];
+    if (zp.ph !== i + "/" + Math.floor(t/tour)) { zp.ph = i + "/" + Math.floor(t/tour); const o = $("#zr"); if (o) { o.style.transitionDuration = c[i][1] - u + "s"; o.style.transform = `scale(${c[i][2]})`; } }
+    E1("#zm", Math.ceil(c[i][1] - u)); E1("#zg", c[i][0]); return E1("#zt2", duree((tot - t)*1000 + 999)); }
+  const p = ZG[zp.id].p; let u = t, i = 0; while (i < p.length && u >= p[i][1]) u -= p[i++][1]; if (i >= p.length) return finZ();
+  if (zp.ph !== i) { if (zp.ph != null) navigator.vibrate?.(80); zp.ph = i; } E1("#zm", Math.ceil(p[i][1] - u)); E1("#zg", p[i][0]); E1("#zh", p[i][2]); E1("#zt2", i + 1 < p.length ? "Ensuite : " + p[i+1][0] : "Dernier geste");
+}
+setInterval(tic, 200);
+const lanceZ = x => { zp = {...x, t0:Date.now()}; eveil(true); rendu(); scrollTo(0, 0); tic(); };
+
+/* ---------- Explorer ---------- */
+const vExplorer = () => { const f = FI[(Math.floor(Date.now()/864e5)*7) % FI.length], T1 = (h, d, n, s, ds, g = "") => `<a class="ex ${g}" href="${h}" style="${monde(d)}">${ds ? dessin(ds) : ""}<strong>${n}</strong><small>${s}</small></a>`;
+  return `<header><h1>Explorer</h1></header><div class="exs">${T1("#defis", "his", "Défis", `${DEFIS.length} défis dans la vraie vie`, "soc", "gr")}${T1("#culture", "art", "Culture", "Références, repères, actu", "art")}${T1("#zen", "esp", "Zen", "Souffler, bouger, évacuer", "cer")}${T1("#themes", "mon", "Thèmes", `${mesures().themes} sur ${T.length} terminés`, "mon")}${T1("#oeuvres", "phi", "Œuvres", `${OE.length} livres et films`, "cin")}${T1("#figures", "cin", "Figures", `Aujourd'hui : ${esc(f.n)}`, "phi")}${T1("#methodes", "sci", "Méthodes", "Apprendre à apprendre", "sci")}${T1("#capitaux", "eco", "4 capitaux", "Culturel, social, argent, réputation", "eco")}${T1("#signes", "lan", "Intelligent ?", "Ce que ça veut dire aujourd'hui", "esp")}</div>`; };
 
 /* ---------- Séance ---------- */
 const PAS = ["Avant","Mission","De mémoire","Quiz","Prends la parole"];
@@ -244,7 +378,7 @@ const oeuvresDe = t => `<section><h2>Pour aller plus loin</h2>${t.l.map(o => oeu
 const NV = ["","Facile","Moyen","Exigeant"];
 function oeuvre([g, ti, au, no, ni], t) {
   const k = g + ":" + ti, s = S.oeu[k] || {}, u = lienOeuvre(g, ti, au), lib = /[Gg]ratuit/.test(no);
-  return `<details style="${monde(t.d)}"><summary><span class="couv ${g}">${dessin(t.d)}</span><span>${esc(ti)}<span class="mut pt" style="display:block;font-weight:500">${g === "film" ? "Film" : "Livre"} de ${esc(au)}. ${NV[ni]}${s.vu ? ", " + (g === "film" ? "vu" : "lu") + (s.no ? ` ${s.no}/5` : "") : ""}</span></span></summary><p>${esc(no)}</p><div class="rang"><a class="btn s" href="${u.avis}" target="_blank" rel="noopener">Avis des gens</a>${lib ? `<a class="btn s" href="${u.gratuit}" target="_blank" rel="noopener">Lire gratuitement</a>` : ""}<a class="btn s" href="${u.ou}" target="_blank" rel="noopener">${g === "film" ? "Où le voir" : "Trouver en bibliothèque"}</a></div><div class="rang"><button class="btn s ${s.vu ? "p" : ""}" data-a="vu" data-k="${esc(k)}" aria-pressed="${!!s.vu}">${g === "film" ? "Je l'ai vu" : "Je l'ai lu"}</button>${g === "livre" && !s.vu && S.livre?.t !== ti ? `<button class="btn s" data-a="jelis" data-k="${esc(ti)}">Je le lis en ce moment</button>` : ""}${s.vu ? [1,2,3,4,5].map(n => `<button class="btn s ${s.no === n ? "b" : ""}" data-a="noteo" data-k="${esc(k)}" data-n="${n}" aria-label="Ma note : ${n} sur 5">${n}</button>`).join("") : ""}${etoile(k, ti)}</div></details>`;
+  return `<details style="${monde(t.d)}"><summary><span class="couv ${g}">${dessin(t.d)}</span><span>${esc(ti)}<span class="mut pt" style="display:block;font-weight:500">${g === "film" ? "Film" : "Livre"} de ${esc(au)}. ${NV[ni]}${s.vu ? ", " + (g === "film" ? "vu" : "lu") + (s.no ? ` ${s.no}/5` : "") : ""}</span></span></summary><p>${esc(no)}</p><div class="rang"><a class="btn s" href="${u.avis}" target="_blank" rel="noopener">Avis des gens</a>${lib ? `<a class="btn s" href="${u.gratuit}" target="_blank" rel="noopener">Lire gratuitement</a>` : ""}<a class="btn s" href="${u.ou}" target="_blank" rel="noopener">${g === "film" ? "Où le voir" : "Trouver en bibliothèque"}</a></div><div class="rang"><button class="btn s ${s.vu ? "p" : ""}" data-a="vu" data-k="${esc(k)}" aria-pressed="${!!s.vu}">${g === "film" ? "Je l'ai vu" : "Je l'ai lu"}</button>${g === "livre" && !s.vu && !S.livres.some(l => plat(l.t) === plat(ti)) ? `<button class="btn s" data-a="jelis" data-k="${esc(ti)}" data-n="${esc(au.split(",")[0])}">Je le lis en ce moment</button>` : ""}${s.vu ? [1,2,3,4,5].map(n => `<button class="btn s ${s.no === n ? "b" : ""}" data-a="noteo" data-k="${esc(k)}" data-n="${n}" aria-label="Ma note : ${n} sur 5">${n}</button>`).join("") : ""}${etoile(k, ti)}</div></details>`;
 }
 /* Jeu des 3 portes */
 let mo = {tr:0, ch:null, ou:null, fin:false, st:[0,0,0,0]};
@@ -294,13 +428,13 @@ function listeT() {
   const c = plat(cT), l = ROND.filter(t => (fT === "tous" || fT === "faits" && S.th[t.id]?.fin || fT === "reste" && !S.th[t.id]?.fin || fT === "fav" && S.fav[t.id]?.on || t.d === fT) && (!c || plat(t.t + t.acc + DN[t.d] + t.v.map(v => v[0]).join("")).includes(c)));
   return l.length ? l.map(t => { const x = `class="tuile" style="${monde(t.d)}"`, y = `${dessin(t.d)}<strong>${esc(t.t)}</strong><small>${FORM[t.f]}, ${t.min} min</small>`; return `<div class="carte" style="${monde(t.d)}">${choix ? `<button ${x} data-a="prend" data-k="${t.id}">${y}</button>` : `<a ${x} href="#t-${t.id}">${y}</a>`}${etoile(t.id, t.t)}${S.th[t.id]?.fin ? '<span class="fait">Fait</span>' : ""}</div>`; }).join("") : `<p>Aucun thème ici. ${fT === "fav" ? "Touche l'étoile d'un thème pour l'ajouter." : ""}</p>`;
 }
-const vThemes = () => `<header><h1>${choix ? "Choisis ton thème" : `${T.length} thèmes`}</h1><p class="mut">${choix ? "Ton joker est utilisé quand tu touches un thème." : `${pl(mesures().themes,"terminé")}. Touche l'étoile pour garder un favori.`}</p><input type="search" id="cT" value="${esc(cT)}" placeholder="Chercher un thème ou un mot" aria-label="Chercher un thème"></header>${filtres("fT", [["tous","Tous"],["reste","À faire"],["faits","Faits"],["fav","Favoris"], ...DOM], fT)}<div class="liste grille" id="lT">${listeT()}</div>`;
+const vThemes = () => `<header>${choix ? "" : `<a class="lien" href="#explorer">Retour</a>`}<h1>${choix ? "Choisis ton thème" : `${T.length} thèmes`}</h1><p class="mut">${choix ? "Ton joker est utilisé quand tu touches un thème." : `${pl(mesures().themes,"terminé")}. Touche l'étoile pour garder un favori.`}</p><input type="search" id="cT" value="${esc(cT)}" placeholder="Chercher un thème ou un mot" aria-label="Chercher un thème"></header>${filtres("fT", [["tous","Tous"],["reste","À faire"],["faits","Faits"],["fav","Favoris"], ...DOM], fT)}<div class="liste grille" id="lT">${listeT()}</div>`;
 const OE = []; { const vus = new Set(); for (const t of ROND) for (const o of t.l) { const k = o[0]+o[1]; if (!vus.has(k)) { vus.add(k); OE.push([o, t]); } } }
 function listeO() {
   const c = plat(cO), l = OE.filter(([o, t]) => { const k = o[0]+":"+o[1]; return (fO === "tous" || fO === o[0] || fO === "n"+o[4] || fO === "lib" && /[Gg]ratuit/.test(o[3]) || fO === "fav" && S.fav[k]?.on || fO === "vu" && S.oeu[k]?.vu) && (!c || plat(o[1]+o[2]+DN[t.d]).includes(c)); });
   return l.length ? l.map(([o, t]) => oeuvre(o, t)).join("") : `<p class="mut" style="padding:16px 0">Aucune œuvre ici.</p>`;
 }
-const seg = v => `<div class="seg" role="group" aria-label="Bibliothèque">${[["oeuvres","Œuvres"],["figures","Figures"],["methodes","Méthodes"]].map(([k, n]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</div>`;
+const seg = v => `<a class="lien" href="#explorer">Retour</a><div class="seg" role="group" aria-label="Bibliothèque">${[["oeuvres","Œuvres"],["figures","Figures"],["methodes","Méthodes"]].map(([k, n]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</div>`;
 const vOeuvres = () => `<header>${seg("oeuvres")}<h1>${OE.length} œuvres à connaître</h1><p class="mut">Commence par « Facile ». « Avis des gens » ouvre les critiques de SensCritique.</p><input type="search" id="cO" value="${esc(cO)}" placeholder="Titre ou auteur" aria-label="Chercher une œuvre"></header>${filtres("fO", [["tous","Tout"],["n1","Facile"],["livre","Livres"],["film","Films"],["lib","Gratuits"],["fav","Favoris"],["vu","Lus et vus"],["n2","Moyen"],["n3","Exigeant"]], fO)}<div class="liste" id="lO">${listeO()}</div>`;
 
 /* ---------- Figures ---------- */
@@ -374,9 +508,8 @@ function vProfil() {
   <div class="cond"><div><span>Équivalent d'une année de collège (environ 900 h de cours)</span><span class="gras" style="white-space:nowrap;flex:none">${nb(e.heures/9,1)} %</span></div>${barre(e.heures, 900)}</div></section>
   <section><h2>Domaine par domaine</h2>${DOM.map(([k, n]) => `<div class="dom" style="${monde(k)}"><span>${n}</span>${barre(e.dom[k]||0, 6)}<span class="gras">${e.dom[k]||0} / 6</span></div>`).join("")}</section>
   <a class="res" href="#methodes">${ic("oe")}<span><span class="gras">Ce qui rend vraiment plus intelligent</span><small>Les études, et comment l'appli les utilise</small></span>${ic("va")}</a>
-  <a class="res" href="#capitaux">${ic("article")}<span><span class="gras">Se renseigner : les 4 capitaux</span><small>Culturel, social, économique, symbolique</small></span>${ic("va")}</a>
   <section><h2>Réglages</h2><p>Ton moment : ${S.plan ? esc(S.plan) : "pas encore choisi"}. <a href="#moment">Changer</a></p><p>Temps par jour</p><div class="filtres" style="margin:0;padding:0" role="group" aria-label="Temps par jour">${[10,15,20,30].map(n => `<button data-a="budget" data-k="${n}" aria-pressed="${S.budget === n}">${n} min</button>`).join("")}</div>
-  <p>Tes progrès restent dans ce téléphone : personne d'autre ne les voit. ${S.sauv ? `Dernière sauvegarde : ${dateFr(S.sauv)}.` : "Aucune sauvegarde pour l'instant."}</p><div class="rang"><button class="btn s b" data-a="exporte">Sauvegarder dans un fichier</button><label class="btn s">Reprendre un fichier<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><button class="lien" style="color:var(--ko)" data-a="raz">${razP ? "Toucher encore pour tout effacer" : "Tout remettre à zéro"}</button></section>`;
+  <p>Tes progrès restent dans ce téléphone. Seuls le titre d'un livre que tu cherches (Open Library) et ta voix quand tu dictes (Apple ou Google) passent par internet. ${S.sauv ? `Dernière sauvegarde : ${dateFr(S.sauv)}.` : "Aucune sauvegarde pour l'instant."}</p><div class="rang"><button class="btn s b" data-a="exporte">Sauvegarder dans un fichier</button><label class="btn s">Reprendre un fichier<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><button class="lien" style="color:var(--ko)" data-a="raz">${razP ? "Toucher encore pour tout effacer" : "Tout remettre à zéro"}</button></section>`;
 }
 const E = [
  ["Continuer à apprendre","C'est le levier le mieux prouvé. Sur 42 jeux de données et plus de 600 000 personnes, chaque année d'études ajoute environ 1 à 5 points de QI.","Un thème par séance, dans 12 domaines.","Ritchie et Tucker-Drob, 2018","https://pubmed.ncbi.nlm.nih.gov/29911926/"],
@@ -397,16 +530,16 @@ const colle = async x => { try { await navigator.clipboard.writeText(x); return 
 // Typographie française : espaces insécables et apostrophes courbes.
 function typo(z) { const w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (n.parentNode.nodeName === "TEXTAREA") continue; const x = n.data.replace(/ ([:;!?»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\p{L})'/gu, "$1’"); if (x !== n.data) n.data = x; } }
 const route = () => decodeURIComponent(location.hash.slice(1)) || "aujourdhui";
-const ONG = [["aujourdhui","Tirage","tirage"],["revisions","Révisions","rev"],["themes","Thèmes","th"],["oeuvres","Biblio","oe"],["profil","Profil","pr"]];
+const ONG = [["aujourdhui","Tirage","tirage"],["revisions","Révisions","rev"],["livre","Livres","oe"],["explorer","Explorer","ex"],["profil","Profil","pr"]];
 let der = "";
 function peint(r) {
   const t = r === "aujourdhui" ? S.cur && PAR[S.cur] : r.startsWith("t-") ? PAR[r.slice(2)] : rv ? rv.l[rv.i] && carte(rv.l[rv.i])?.t : r === "test" && S.te && S.te.r.length < 24 ? PAR[serie(S.te.f)[S.te.r.length][0]] : null;
-  const w = MONDES[r.startsWith("f-") && FIG[r.slice(2)] ? GROUPES[FIG[r.slice(2)].g][1] : t ? t.d : "nuit"], z = document.documentElement.style;
-  for (const k in w) z.setProperty("--" + k, w[k]); document.body.classList.toggle("plein", r === "aujourdhui"); document.body.classList.toggle("accueil", r === "aujourdhui" && !t); $("meta[name=theme-color]").content = w.c;
+  const w = MONDES[r.startsWith("f-") && FIG[r.slice(2)] ? GROUPES[FIG[r.slice(2)].g][1] : t ? t.d : r === "zen" ? "esp" : "nuit"], z = document.documentElement.style;
+  for (const k in w) z.setProperty("--" + k, w[k]); document.body.classList.toggle("plein", r === "aujourdhui" || r === "zen" && !!zp); document.body.classList.toggle("accueil", r === "aujourdhui" && !t); $("meta[name=theme-color]").content = w.c;
 }
 function rendu() {
-  const r = route(), o = r.startsWith("t-") ? S.cur === r.slice(2) ? "aujourdhui" : "themes" : r === "livre" || r === "moment" ? "aujourdhui" : r === "raison" || r === "test" || r === "capitaux" ? "profil" : r === "figures" || r === "methodes" || r === "science" || r.startsWith("f-") ? "oeuvres" : r, haut = r !== der; der = r; peint(r); const y = scrollY, op = [...document.querySelectorAll("details")].map(d => d.open);
-  m.innerHTML = r.startsWith("t-") ? vTheme(r.slice(2)) : r === "revisions" ? vRev() : r === "themes" ? vThemes() : r === "oeuvres" ? vOeuvres() : r === "profil" ? vProfil() : r === "livre" ? vLivre() : r === "moment" ? vMoment() : r === "capitaux" ? vCapitaux() : r === "raison" ? vRaison() : r === "figures" ? vFigures() : r.startsWith("f-") ? vFigure(r.slice(2)) : r === "methodes" || r === "science" ? vMethodes() : r === "test" ? vTest() : vJour();
+  const r = route(), o = r.startsWith("t-") ? S.cur === r.slice(2) ? "aujourdhui" : "explorer" : r.startsWith("b-") ? "livre" : r === "moment" ? "aujourdhui" : r === "raison" || r === "test" ? "profil" : r.startsWith("f-") || ["themes","oeuvres","figures","methodes","science","capitaux","defis","culture","signes","zen"].includes(r) ? "explorer" : r, haut = r !== der; der = r; peint(r); const y = scrollY, op = [...document.querySelectorAll("details")].map(d => d.open);
+  m.innerHTML = r.startsWith("t-") ? vTheme(r.slice(2)) : r === "revisions" ? vRev() : r === "themes" ? vThemes() : r === "oeuvres" ? vOeuvres() : r === "profil" ? vProfil() : r === "livre" ? vLivres() : r.startsWith("b-") ? vLivre(r.slice(2)) : r === "explorer" ? vExplorer() : r === "defis" ? vDefis() : r === "culture" ? vCulture() : r === "signes" ? vSignes() : r === "zen" ? vZen() : r === "moment" ? vMoment() : r === "capitaux" ? vCapitaux() : r === "raison" ? vRaison() : r === "figures" ? vFigures() : r.startsWith("f-") ? vFigure(r.slice(2)) : r === "methodes" || r === "science" ? vMethodes() : r === "test" ? vTest() : vJour();
   const nd = dues().length; nav.innerHTML = ONG.map(([k, n, i]) => `<a href="#${k}" ${o === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${n}</span>${k === "revisions" && nd ? `<b aria-label="${nd} à revoir">${nd > 99 ? "99+" : nd}</b>` : ""}</a>`).join("");
   typo(m);
   if (haut) scrollTo(0, 0); else { document.querySelectorAll("details").forEach((d, i) => { if (op.length === document.querySelectorAll("details").length) d.open = op[i]; }); scrollTo(0, y); }
@@ -437,11 +570,21 @@ const A = {
   revoir() { rv = {l:melange(dues().slice(0,20)), i:0, ok:0}; rendu(); scrollTo(0, 0); }, rcoche(k) { rv.s = +k; rendu(); }, rvalide(k) { rv.vu = true; rnote(rv.s === 0, k === "1"); rendu(); }, rvoir() { rv.vu = true; rendu(); }, rauto(k) { rnote(k === "1", null); rsuite(); }, compte() { rv.b = true; rendu(); }, rsuite, arret() { rv = null; rendu(); }, finrev() { rv = null; },
   test() { S.te = {f:S.tests.length % 9, r:[]}; garde(); rendu(); }, trep(k) { const e = S.te; e.r.push(+k); e.c = null; if (e.r.length === 24) { const l = serie(e.f), d = {}; let ok = 0; e.r.forEach((x, i) => { if (x === 1) { ok++; const z = PAR[l[i][0]].d; d[z] = (d[z]||0)+1; } }); S.tests.push({t:Date.now(), f:e.f, ok, d}); verifNiveau(); } garde(); rendu(); scrollTo(0, 0); }, fintest() { S.te = null; garde(); },
   fF(k) { fF = k; rendu(); }, dose() { const d = dues(); if (d.length) { rv = {l:d.slice(0,8), i:0, ok:0, dose:true}; location.hash = "revisions"; } else { const f = FI.find(f => !S.cartes["f-"+f.id+":o0"]); location.hash = f ? "f-" + f.id : "figures"; if (f) dit("Lis cette page, puis ajoute-la à tes révisions."); } },
-  jelis(k) { if (S.livre) return dit("Finis ou change d'abord ton livre en cours."); S.livre = {t:k, p:0, d:jour(), no:[]}; garde(); route() === "livre" ? (rendu(), scrollTo(0, 0)) : location.hash = "livre"; }, faciles() { fO = "n1"; },
-  lu() { const x = $("#ln").value.trim(), p = parseInt($("#lp").value, 10); if (mots(x) < 4) return dit("Écris une phrase : c'est elle qui te fera retenir."); if (!(p >= 0 && p < 1e4)) return dit("Écris un numéro de page."); const l = S.livre; l.no.push({j:jour(), p, x}); l.no = l.no.slice(-300); l.p = p; l.lu = jour(); delete l.br; garde(); rendu(); scrollTo(0, 0); dit("Enregistré."); },
-  livrefin(k) { const l = S.livre; if (k) { const o = "livre:" + l.t; S.oeu[o] = {...S.oeu[o], vu:true, u:Date.now()}; } S.livre = null; garde(); rendu(); scrollTo(0, 0); dit(k ? "Bravo, un livre de plus." : "Livre retiré."); },
+  jelis(k, b) { nouveauL(k, b?.dataset.n || ""); const l = S.livres.at(-1); jsonDe(`${OL}/search.json?q=${encodeURIComponent(k + " " + l.a)}&lang=fr&limit=1&fields=key,cover_i,number_of_pages_median`).then(d => { const x = d.docs[0]; if (!x) return; l.k = x.key; l.tot ||= x.number_of_pages_median || 0; if (x.cover_i) l.cov = COV(x.cover_i); habille(l); }).catch(() => {}); }, faciles() { fO = "n1"; },
+  micro(k, b) { dicte(k, b); }, prendsL(i) { const x = rl.l[i]; nouveauL(x.t, x.a, x); }, sansL() { if (rl.q) nouveauL(rl.q); },
+  lu(k) { finDictee(); const l = LV(k), x = $("#ln").value.trim(), v = $("#lp").value.trim(), p = v ? parseInt(v, 10) : l.p; if (!(p >= 0 && p < 1e4)) return dit("Écris un numéro de page."); if (mots(x) < 4) return dit("Dis au moins une phrase : c'est elle qui te fera retenir."); const c = l.no.reduce((a, n) => Math.max(a, n.c ?? -1), -1) + 1; l.no.push({j:jour(), p, n:Math.max(0, p - l.p), x, c}); l.p = p; if (l.tot && p > l.tot) l.tot = p; l.u = Date.now(); delete l.br; delete l.bp; note(`l-${l.id}:o${c}`, true, null); coche("lit"); garde(); rendu(); scrollTo(0, 0); dit(l.tot && p >= l.tot ? "Dernière page ! Tu peux toucher « Je l'ai fini »." : "Enregistré. Cette note reviendra demain dans tes révisions.", 4000); },
+  etatL(k, b) { const l = LV(k); l.st = b.dataset.n; l.u = Date.now(); if (l.st === "fini") { if (l.tot) l.p = l.tot; const o = OE.find(([o]) => o[0] === "livre" && plat(o[1]) === plat(l.t)); if (o) S.oeu["livre:" + o[0][1]] = {...S.oeu["livre:" + o[0][1]], vu:true, u:Date.now()}; } garde(); rendu(); scrollTo(0, 0); dit(l.st === "fini" ? "Livre fini." : "Livre en pause."); }, reprendsL(k) { const l = LV(k); l.st = "cours"; l.u = Date.now(); garde(); rendu(); },
+  async autresC(k) { const l = LV(k); chL = {id:k, l:null}; rendu(); try { const v = new Set(); chL.l = (await editions(l.k)).filter(x => !v.has(x.c) && v.add(x.c)).slice(0, 18); } catch { chL = null; dit("La recherche ne répond pas."); } rendu(); },
+  async prendsC(c) { const l = LV(chL.id); chL = null; l.cov = COV(c); try { localStorage.removeItem("roue-couv-" + l.id); } catch {} rendu(); try { garderCouv(l.id, await reduit(l.cov)); } catch {} l.k = l.k; l.u = Date.now(); garde(); },
+  supL(k) { if (supL !== k) { supL = k; rendu(); setTimeout(() => { if (supL === k) { supL = ""; if (route() === "b-" + k) rendu(); } }, 5000); return; } supL = ""; S.livres = S.livres.filter(l => l.id !== k); for (const c in S.cartes) if (c.startsWith("l-" + k + ":")) delete S.cartes[c]; try { localStorage.removeItem("roue-couv-" + k); } catch {} garde(); location.hash = "livre"; dit("Livre supprimé."); },
+  fD(k) { fD = k; rendu(); }, fD2(k) { fD = k; }, dprend(k) { pris(semaine(), k); garde(); rendu(); scrollTo(0, 0); }, dnote() { finDictee(); const x = $("#dn").value.trim(); if (!x) return dit("Écris ou dis quelque chose d'abord."); S.dn[S.ds.id] = {j:jour(), x}; garde(); dit("Gardé dans « Réussis »."); },
+  mfait() { S.mi = {j:jour(), s:S.mi?.j === jour() ? S.mi.s : 0, ok:true}; garde(); rendu(); }, mautre() { S.mi = {j:jour(), s:(S.mi?.j === jour() ? S.mi.s : 0) + 7}; garde(); rendu(); },
+  refrev(k) { note("r-"+k+":o0", true, null); garde(); rendu(); dit("Ajoutée : elle revient demain."); },
+  ordre() { oj = nvOrdre(); majOrdre(); }, ordreT(k) { const d = oj.l[k], i = oj.r.indexOf(d); if (i >= 0) oj.r.splice(i); else oj.r.push(d); if (oj.r.length === oj.l.length) { oj.fin = true; oj.ok = oj.r.every((x, n) => !n || x[0] > oj.r[n-1][0]); const o = S.ordre || {s:0, m:0}; o.s = oj.ok ? o.s + 1 : 0; o.m = Math.max(o.m, o.s); S.ordre = o; garde(); } majOrdre(); },
+  souffle(k) { lanceZ({g:"souffle", id:k, min:3}); }, zmin(k) { lanceZ({...zp, min:+k, ph:null}); }, seance(k) { lanceZ({g:"seance", id:k}); }, minut(k) { lanceZ({g:"min", id:+k}); }, zstop() { zp = null; eveil(false); rendu(); scrollTo(0, 0); },
+  zcase(k) { const j = jour(), l = S.zen[j] || []; S.zen[j] = l.includes(k) ? l.filter(x => x !== k) : [...l, k]; garde(); rendu(); }, jette() { finDictee(); const z = $("#zt"); if (!z.value.trim()) return dit("Écris ou dis quelque chose d'abord."); z.classList.add("part"); setTimeout(() => { z.value = ""; z.classList.remove("part"); dit("C'est parti."); }, 600); },
   plan(k) { S.plan = k; garde(); location.hash = "aujourdhui"; dit("C'est noté."); },
-  dfait() { const d = defiSem(); S.ds.ok = true; if (!S.defs.includes(d.id)) S.defs.push(d.id); garde(); rendu(); }, dautre() { S.ds.i = (S.ds.i + 1) % 16; garde(); rendu(); },
+  dfait() { const d = defiSem(); S.ds.ok = true; if (!S.defs.includes(d.id)) S.defs.push(d.id); garde(); rendu(); dit("Bien joué."); }, dautre() { pris(semaine(), autreDefi()); garde(); rendu(); },
   figrev(k) { note("f-"+k+":o0", true, null); S.dos[jour()] = 1; garde(); rendu(); dit("Ajoutée : elle revient demain."); },
   defi(k) { dm = {k, e:0, l:melange(MOTS10).slice(0, 10), fin:Date.now()+45e3}; majDefi(); }, defi2() { dm.e = 1; majDefi(); $("#dmx")?.focus(); }, defi0() { dm = null; majDefi(); },
   defi3() { const r = $("#dmx").value.split(/[\n,;]+/).map(w => w.trim()).filter(Boolean); dm.ok = dm.l.filter((w, i) => r[i] && proche(r[i], w)).length; dm.nb = dm.l.filter(w => r.some(z => proche(z, w))).length; dm.e = 2; S.defi[dm.k] = [...(S.defi[dm.k]||[]), dm.ok].slice(-30); garde(); majDefi(); },
@@ -449,21 +592,21 @@ const A = {
   fT(k) { fT = k; rendu(); }, fO(k) { fO = k; rendu(); },
   vu(k) { const o = S.oeu[k] || {}; S.oeu[k] = {...o, vu:!o.vu, u:Date.now()}; garde(); rendu(); }, noteo(k, b) { S.oeu[k] = {...S.oeu[k], no:+b.dataset.n, u:Date.now()}; garde(); rendu(); },
   budget(k) { S.budget = +k; garde(); rendu(); }, async exporte() {
-    const nom = "roue-du-savoir-" + jour() + ".json", f = new File([JSON.stringify(S)], nom, {type:"application/json"});
+    const nom = "roue-du-savoir-" + jour() + ".json", f = new File([JSON.stringify({...S, couv:Object.fromEntries(S.livres.map(l => [l.id, couvLue(l.id)]).filter(x => x[1]))})], nom, {type:"application/json"});
     try {
       if (iphone && navigator.canShare?.({files:[f]})) await navigator.share({files:[f]});
       else { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
       S.sauv = jour(); garde(); rendu(); dit("Sauvegarde faite.");
     } catch (e) { if (e?.name !== "AbortError") dit("La sauvegarde n'a pas marché. Réessaie."); }
   },
-  raz() { if (!razP) { razP = true; rendu(); setTimeout(() => { if (razP) { razP = false; if (route() === "profil") rendu(); } }, 5000); return; } razP = false; S = {...neuf(), raz:Date.now()}; vuNiv = 0; q = rv = null; garde(); rendu(); dit("Tout est effacé."); }
+  raz() { if (!razP) { razP = true; rendu(); setTimeout(() => { if (razP) { razP = false; if (route() === "profil") rendu(); } }, 5000); return; } razP = false; S.livres.forEach(l => { try { localStorage.removeItem("roue-couv-" + l.id); } catch {} }); S = {...neuf(), raz:Date.now()}; vuNiv = 0; q = rv = null; garde(); rendu(); dit("Tout est effacé."); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; A[b.dataset.a]?.(b.dataset.k, b); });
-document.addEventListener("submit", e => { e.preventDefault(); const f = e.target.dataset.f; if (f === "livre") { const x = $("#lt").value.trim(); return x ? A.jelis(x) : dit("Écris le titre."); } if (f === "plan") { const x = $("#px").value.trim(); return x ? A.plan(x) : dit("Écris ton moment."); } if (e.target.dataset.f === "mot") { const c = carte(rv.l[rv.i]); rv.e = $("#mot").value.trim(); rv.vu = true; rnote(!!rv.e && proche(rv.e, c.r.split(" / ")[0]) || plat(rv.e) === plat(c.r), null); rendu(); } });
-document.addEventListener("change", async e => { if (e.target.id !== "imp") return; const f = e.target.files[0]; if (!f) return;
-  try { const x = JSON.parse(await f.text()); if (x.v !== 1 || !x.th || !x.cartes) throw 0; S = fusion(S, x); garde(); vuNiv = niveau(mesures()); rendu(); dit("Progrès repris."); } catch { dit("Ce fichier n'est pas une sauvegarde valide."); } });
-let tS; document.addEventListener("input", e => { const z = e.target; if (z.dataset.c) { const h = th(S.cur); h[z.dataset.c] = z.value; h.u = Date.now(); local(); clearTimeout(tS); tS = setTimeout(garde, 900); const c = $("#cpt"); if (c) c.textContent = pl(mots(z.value), "mot"); } if (z.id === "ln") { S.livre.br = z.value; local(); } if (z.id === "cT") { cT = z.value; $("#lT").innerHTML = listeT(); typo($("#lT")); } if (z.id === "cO") { cO = z.value; $("#lO").innerHTML = listeO(); typo($("#lO")); } });
-addEventListener("hashchange", () => { const r = route(); if (r !== "themes") choix = false; if (r !== "revisions" && rv) rv = null; if (r !== "methodes") dm = null; if (tourne) return; rendu(); });
+document.addEventListener("submit", e => { e.preventDefault(); const f = e.target.dataset.f; if (f === "cherche") { const x = $("#lq").value.trim(); $("#lq").blur(); return x ? chercheL(x) : dit("Écris un titre ou un auteur."); } if (f === "tot") { const l = LV(e.target.dataset.l), n = parseInt($("#lt").value, 10); if (!(n > 0 && n < 1e4)) return dit("Écris un nombre de pages."); l.tot = n; l.u = Date.now(); garde(); return rendu(); } if (f === "plan") { const x = $("#px").value.trim(); return x ? A.plan(x) : dit("Écris ton moment."); } if (e.target.dataset.f === "mot") { const c = carte(rv.l[rv.i]); rv.e = $("#mot").value.trim(); rv.vu = true; rnote(!!rv.e && proche(rv.e, c.r.split(" / ")[0]) || plat(rv.e) === plat(c.r), null); rendu(); } });
+document.addEventListener("change", async e => { if (e.target.id === "cvf" && e.target.files[0]) { const l = LV(e.target.dataset.l), u = URL.createObjectURL(e.target.files[0]); try { if (garderCouv(l.id, await reduit(u))) { l.u = Date.now(); garde(); rendu(); } } catch { dit("Cette image ne marche pas."); } return URL.revokeObjectURL(u); } if (e.target.id !== "imp") return; const f = e.target.files[0]; if (!f) return;
+  try { const x = JSON.parse(await f.text()); if (x.v !== 1 || !x.th || !x.cartes) throw 0; for (const i in x.couv||{}) if (/^data:image\/jpeg/.test(x.couv[i])) garderCouv(i, x.couv[i]); delete x.couv; S = fusion(S, x); reprise(); garde(); vuNiv = niveau(mesures()); rendu(); dit("Progrès repris."); } catch { dit("Ce fichier n'est pas une sauvegarde valide."); } });
+let tS; document.addEventListener("input", e => { const z = e.target; if (z.dataset.c) { const h = th(S.cur); h[z.dataset.c] = z.value; h.u = Date.now(); local(); clearTimeout(tS); tS = setTimeout(garde, 900); const c = $("#cpt"); if (c) c.textContent = pl(mots(z.value), "mot"); } if (z.id === "ln") { LV(z.dataset.l).br = z.value; local(); } if (z.id === "lp") { LV(route().slice(2)).bp = z.value; local(); } if (z.id === "lq") rl.q = z.value; if (z.id === "cR") { cR = z.value; $("#lR").innerHTML = listeR(); typo($("#lR")); } if (z.id === "cT") { cT = z.value; $("#lT").innerHTML = listeT(); typo($("#lT")); } if (z.id === "cO") { cO = z.value; $("#lO").innerHTML = listeO(); typo($("#lO")); } });
+addEventListener("hashchange", () => { const r = route(); if (r !== "themes") choix = false; if (r !== "revisions" && rv) rv = null; if (r !== "methodes") dm = null; if (r !== "culture") oj = null; if (r !== "zen" && zp) { zp = null; eveil(false); } finDictee(); chL = null; if (tourne) return; rendu(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !saisie()) rendu(); });
 vuNiv = niveau(mesures()); rendu(); branche();
 }
