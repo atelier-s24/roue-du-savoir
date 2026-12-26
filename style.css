@@ -126,3 +126,4 @@ button.res{border:0;width:100%;text-align:left}.souf{display:grid;grid-template-
 #zt{transition:transform .6s ease-in,opacity .6s}#zt.part{transform:translateY(60px) scale(.3) rotate(8deg);opacity:0}
 @media(prefers-reduced-motion:reduce){.rond i{transition:none!important;opacity:.6}}
 @media(min-width:620px){.lvs{grid-template-columns:repeat(5,minmax(0,1fr))}.exs{grid-template-columns:repeat(3,minmax(0,1fr))}.ex.gr{grid-column:span 2}}
+.ar{text-decoration:none}.mb{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.42}header .btn.blanc{border-color:#fff}

@@ -23,3 +23,24 @@ window.JOURNEE = [
 ["lien","J'ai eu une vraie conversation","Pas seulement des messages."],
 ["calme","J'ai pris un moment de calme","Sans écran.","#zen"],
 ["ecran","J'ai coupé les écrans avant de dormir","30 minutes avant, si tu peux."]];
+// Conseils pour être prêt à apprendre. [quand, titre, comment, pourquoi, solidité 1 à 4, source, lien]
+window.CONSEILS = [
+["Avant d'apprendre","Dors la nuit d'avant","Une nuit normale vaut mieux que deux heures de plus à réviser.","Apprendre après une nuit blanche gêne nettement la mémoire.",4,"Newbury et ses collègues, 2021","https://pmc.ncbi.nlm.nih.gov/articles/PMC8893218/"],
+["Avant d'apprendre","Sors ton téléphone de la pièce","Pas à l'envers sur la table : ailleurs.","Deux semaines sans internet sur le téléphone ont amélioré l'attention de 467 personnes.",3,"Castelo et ses collègues, 2025","https://academic.oup.com/pnasnexus/article/4/2/pgaf017/8016017"],
+["Avant d'apprendre","Marche 10 minutes","Dehors si tu peux, sans écouteurs.","Marcher aide à trouver plus d'idées, pendant et juste après.",3,"Oppezzo et Schwartz, 2014","https://www.apa.org/news/press/releases/2014/04/creativity-walk"],
+["Avant d'apprendre","Fais une courte sieste si tu es fatigué","20 à 30 minutes, avant 15 h, avec un réveil.","Sur 54 études, la sieste aide un peu la mémoire et l'attention.",3,"Leong, Lo et Chee, 2022","https://katalog.lib.cas.cz/KNAV/EdsRecord/edo,159601602"],
+["Avant d'apprendre","Pose-toi une question","« Qu'est-ce que je veux savoir en sortant ? »","Chercher une réponse avant de la lire aide à la retenir.",3,"St. Hilaire et ses collègues, 2023","https://doi.org/10.3758/s13423-023-02353-8"],
+["Pendant","Coupe la musique avec des paroles","Silence, ou musique sans paroles si tu y tiens.","Les paroles gênent la mémoire et la lecture, même quand on croit que non.",3,"Souza et Barbosa, 2023","https://pmc.ncbi.nlm.nih.gov/articles/PMC10162369/"],
+["Pendant","Fais une seule chose","Un onglet, un livre, une feuille.","L'attention passe mal d'une tâche à l'autre : chaque aller-retour coûte un peu.",2,"",""],
+["Pendant","Arrête-toi avant d'être vidé","Une pause de 5 à 10 minutes, debout, sans écran.","Les petites pauses rendent un peu d'énergie. L'effet sur les résultats est moins sûr.",2,"Albulescu et ses collègues, 2022","https://pmc.ncbi.nlm.nih.gov/articles/PMC9432722/"],
+["Pendant","Ferme et redis","Toutes les 10 minutes, cache et raconte ce que tu viens de voir.","Se tester bat la relecture, de loin.",4,"Donoghue et Hattie, 2021","https://doi.org/10.3389/feduc.2021.581216"],
+["Après","Ne fais rien pendant 5 minutes","Yeux fermés, pas de téléphone.","51 études ont été réunies sur ce repos. Il aide surtout pour des listes ; avec de vrais textes, c'est discuté.",2,"Parra et ses collègues, 2026","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12808189/"],
+["Après","Revois 2 minutes, puis dors","Redis l'essentiel le soir, sans regarder.","Le cerveau range pendant la nuit ce que tu viens d'apprendre.",3,"Newbury et ses collègues, 2021","https://pmc.ncbi.nlm.nih.gov/articles/PMC8893218/"],
+["Après","Raconte-le à quelqu'un","Le jour même, en deux minutes.","Expliquer montre tout de suite ce que tu n'as pas compris.",3,"Bisra et ses collègues, 2018","https://doi.org/10.1007/s10648-018-9434-x"],
+["Chaque jour","Bouge, même un peu","20 à 30 minutes de marche rapide comptent.","2 724 essais : l'exercice améliore un peu la réflexion et la mémoire.",4,"Singh et ses collègues, 2025","https://pubmed.ncbi.nlm.nih.gov/40049759/"],
+["Chaque jour","Arrête le café en début d'après-midi","Garde au moins 8 heures avant de dormir si tu y es sensible.","Dans 24 études, la caféine enlève environ 45 minutes de sommeil. Tout dépend de la dose et de la personne.",3,"Gardiner et ses collègues, 2023","https://doi.org/10.1016/j.smrv.2023.101764"],
+["Chaque jour","Lève-toi à la même heure","Même le week-end, à une heure près.","Un rythme régulier aide à s'endormir le soir. C'est un repère simple, sans source citée ici.",2,"",""],
+["Chaque jour","Fais 5 minutes de respiration si tu es tendu","Deux inspirations, puis une longue expiration.","Le stress prend la place dont tu as besoin pour réfléchir.",3,"Balban et ses collègues, 2023","https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947"],
+["Ça ne sert à rien","Les jeux d'entraînement cérébral","Lis ou apprends quelque chose à la place.","On devient fort au jeu, pas plus intelligent.",4,"Gobet et Sala, 2023","https://pmc.ncbi.nlm.nih.gov/articles/PMC9903001/"],
+["Ça ne sert à rien","Réviser toute la nuit","Dors, et revois 10 minutes le matin.","Tu perds plus en fatigue que tu ne gagnes en révision.",4,"Newbury et ses collègues, 2021","https://pmc.ncbi.nlm.nih.gov/articles/PMC8893218/"]];
+window.PRET = ["J'ai assez dormi, ou fait une courte sieste","Mon téléphone est dans une autre pièce","Je sais ce que je veux apprendre","J'ai une seule chose devant moi","J'ai bu et je n'ai pas faim"];
