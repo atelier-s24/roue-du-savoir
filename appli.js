@@ -254,7 +254,7 @@ let supL = "";
 
 /* ---------- Défis ---------- */
 const CATD = [...CAPITAUX.map(c => ({id:c.id, d:c.d, n:c.n, f:c.f})), {id:"cor", d:"his", n:"Corps et tête", f:DEFIS_CORPS}];
-const DEFIS = [...Array(18)].flatMap((_, i) => CATD.map(c => ({id:c.id + i, c, t:c.f[i]}))), DEF = Object.fromEntries(DEFIS.map(d => [d.id, d]));
+const DEFIS = [...Array(19)].flatMap((_, i) => CATD.map(c => ({id:c.id + i, c, t:c.f[i]}))), DEF = Object.fromEntries(DEFIS.map(d => [d.id, d]));
 const pris = (w, id) => S.ds = {w, id, ok:false};
 function autreDefi() { const i = DEFIS.findIndex(d => d.id === S.ds?.id), r = DEFIS.filter(d => !S.defs.includes(d.id)), l = r.length ? r : DEFIS, c = DEF[S.ds?.id]?.c.id, x = l.filter(d => d.c.id !== c); return melange(x.length ? x : l)[0].id; }
 function defiSem() { // un défi par semaine, jamais deux fois de suite le même domaine
